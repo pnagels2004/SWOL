@@ -55,8 +55,8 @@
         <drake:hydroelastic_modulus value="1e7"/>
         <drake:mesh_resolution_hint value="0.01"/>
         <drake:hunt_crossley_dissipation value="3"/>
-        <drake:mu_dynamic value="1.0"/>
-        <drake:mu_static value="1.0"/>
+        <drake:mu_dynamic value="0.4"/>
+        <drake:mu_static value="0.5"/>
       </drake:proximity_properties>
     </collision>
     <collision name="headset_collision_1">
@@ -67,8 +67,8 @@
         <drake:hydroelastic_modulus value="1e7"/>
         <drake:mesh_resolution_hint value="0.01"/>
         <drake:hunt_crossley_dissipation value="3"/>
-        <drake:mu_dynamic value="1.0"/>
-        <drake:mu_static value="1.0"/>
+        <drake:mu_dynamic value="0.4"/>
+        <drake:mu_static value="0.5"/>
       </drake:proximity_properties>
     </collision>
     <collision name="headset_collision_2">
@@ -79,8 +79,8 @@
         <drake:hydroelastic_modulus value="1e7"/>
         <drake:mesh_resolution_hint value="0.01"/>
         <drake:hunt_crossley_dissipation value="3"/>
-        <drake:mu_dynamic value="1.0"/>
-        <drake:mu_static value="1.0"/>
+        <drake:mu_dynamic value="0.4"/>
+        <drake:mu_static value="0.5"/>
       </drake:proximity_properties>
     </collision>
     <collision name="headset_collision_3">
@@ -91,8 +91,8 @@
         <drake:hydroelastic_modulus value="1e7"/>
         <drake:mesh_resolution_hint value="0.01"/>
         <drake:hunt_crossley_dissipation value="3"/>
-        <drake:mu_dynamic value="1.0"/>
-        <drake:mu_static value="1.0"/>
+        <drake:mu_dynamic value="0.4"/>
+        <drake:mu_static value="0.5"/>
       </drake:proximity_properties>
     </collision>
     <collision name="headset_collision_4">
@@ -103,8 +103,8 @@
         <drake:hydroelastic_modulus value="1e7"/>
         <drake:mesh_resolution_hint value="0.01"/>
         <drake:hunt_crossley_dissipation value="3"/>
-        <drake:mu_dynamic value="1.0"/>
-        <drake:mu_static value="1.0"/>
+        <drake:mu_dynamic value="0.4"/>
+        <drake:mu_static value="0.5"/>
       </drake:proximity_properties>
     </collision>
     <collision name="headset_collision_5">
@@ -115,8 +115,8 @@
         <drake:hydroelastic_modulus value="1e7"/>
         <drake:mesh_resolution_hint value="0.01"/>
         <drake:hunt_crossley_dissipation value="3"/>
-        <drake:mu_dynamic value="1.0"/>
-        <drake:mu_static value="1.0"/>
+        <drake:mu_dynamic value="0.4"/>
+        <drake:mu_static value="0.5"/>
       </drake:proximity_properties>
     </collision>
     <collision name="headset_collision_6">
@@ -127,8 +127,8 @@
         <drake:hydroelastic_modulus value="1e7"/>
         <drake:mesh_resolution_hint value="0.01"/>
         <drake:hunt_crossley_dissipation value="3"/>
-        <drake:mu_dynamic value="1.0"/>
-        <drake:mu_static value="1.0"/>
+        <drake:mu_dynamic value="0.4"/>
+        <drake:mu_static value="0.5"/>
       </drake:proximity_properties>
     </collision>
     <collision name="headset_collision_7">
@@ -139,8 +139,8 @@
         <drake:hydroelastic_modulus value="1e7"/>
         <drake:mesh_resolution_hint value="0.01"/>
         <drake:hunt_crossley_dissipation value="3"/>
-        <drake:mu_dynamic value="1.0"/>
-        <drake:mu_static value="1.0"/>
+        <drake:mu_dynamic value="0.4"/>
+        <drake:mu_static value="0.5"/>
       </drake:proximity_properties>
     </collision>
     <collision name="headset_collision_8">
@@ -151,8 +151,8 @@
         <drake:hydroelastic_modulus value="1e7"/>
         <drake:mesh_resolution_hint value="0.01"/>
         <drake:hunt_crossley_dissipation value="3"/>
-        <drake:mu_dynamic value="1.0"/>
-        <drake:mu_static value="1.0"/>
+        <drake:mu_dynamic value="0.4"/>
+        <drake:mu_static value="0.5"/>
       </drake:proximity_properties>
     </collision>
   </link>

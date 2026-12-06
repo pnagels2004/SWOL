@@ -1367,13 +1367,16 @@ OBJECTS = [
 # patches instead of points. 1e7 Pa: electronics are much stiffer than the
 # food boxes of DrakeFsm's example (1e6), where the finger pads sank ~6 mm in
 # and objects stuck to the gripper or were squeezed out.
+# Friction: hard plastic housings (ABS / PC / PP) on plastic or steel,
+# mu_static ~0.4-0.5, mu_dynamic ~0.3-0.4. Drake combines two bodies'
+# coefficients as 2 mu1 mu2 / (mu1 + mu2).
 PROX = """      <drake:proximity_properties>
         <drake:compliant_hydroelastic/>
         <drake:hydroelastic_modulus value="1e7"/>
         <drake:mesh_resolution_hint value="0.01"/>
         <drake:hunt_crossley_dissipation value="3"/>
-        <drake:mu_dynamic value="1.0"/>
-        <drake:mu_static value="1.0"/>
+        <drake:mu_dynamic value="0.4"/>
+        <drake:mu_static value="0.5"/>
       </drake:proximity_properties>
 """
 

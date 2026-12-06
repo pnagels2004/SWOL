@@ -82,7 +82,8 @@ All collision geometry uses the same proximity properties:
 
 - compliant hydroelastic contact, hydroelastic modulus 1e7 Pa
 - Hunt–Crossley dissipation 3 s/m
-- static and dynamic friction μ = 1.0
+- friction μ_static 0.5, μ_dynamic 0.4 (hard plastic); Drake combines the
+  coefficients of two bodies as 2·μ1·μ2 / (μ1 + μ2)
 
 Hydroelastic contact needs a discrete `MultibodyPlant` with
 `plant.set_contact_model(ContactModel.kHydroelasticWithFallback)`. Point
