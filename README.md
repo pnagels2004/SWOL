@@ -1,0 +1,107 @@
+# SWOL: Simple WEEE Object Library
+
+A library of waste electrical and electronic equipment (WEEE) objects for
+robot simulation, made for e-waste bin picking in
+[Drake](https://drake.mit.edu). Every object is a URDF with a detailed visual
+mesh (labels, ports, buttons, screws, …) and simple box collision geometry with
+hydroelastic contact, so it simulates fast and grasps reliably.
+
+All objects are generated procedurally by a Python script, so they can be
+changed, rescaled or extended without a CAD tool.
+
+## Objects
+
+| Name | Object | Size [mm] | Mass [kg] | Collision boxes | Bounding radius [m] |
+|---|---|---|---|---|---|
+| `hdd_3_5` | 3.5" SATA hard disk drive | 147 × 101.6 × 26.1 | 0.62 | 1 | 0.0903 |
+| `hdd_2_5` | 2.5" SATA hard disk drive | 100 × 69.85 × 9.5 | 0.11 | 1 | 0.0612 |
+| `drill` | 18 V cordless drill/driver with 2 Ah battery pack | 240 × 80 × 236 | 1.45 | 4 | 0.1752 |
+| `tv_remote` | TV remote control | 180 × 50 × 22 | 0.11 | 1 | 0.0941 |
+| `alarm_clock` | Digital bedside alarm clock with LED display | 140 × 75 × 60 | 0.32 | 3 | 0.0849 |
+| `camera` | DSLR camera with 18–55 mm kit lens | 145 × 130 × 102 | 0.95 | 2 | 0.1198 |
+| `calculator` | Solar desk calculator | 145 × 80 × 14 | 0.10 | 1 | 0.0831 |
+| `phone_handset` | Cordless DECT landline handset (no base) | 158 × 50 × 28 | 0.13 | 1 | 0.0842 |
+| `laptop` | Closed 14" laptop | 323 × 224 × 18 | 1.60 | 1 | 0.1967 |
+| `ebike_battery` | Down-tube e-bike battery, 36 V 500 Wh | 360 × 82 × 70 | 2.80 | 1 | 0.1879 |
+| `hand_mixer` | Kitchen hand mixer without beaters, 350 W | 190 × 84 × 131 | 0.95 | 4 | 0.1182 |
+| `router` | Wi-Fi router, two antennas folded flat on top | 220 × 143 × 43 | 0.45 | 3 | 0.1316 |
+| `keyboard` | 64-key (65 %) mechanical keyboard | 296 × 104 × 25 | 0.62 | 2 | 0.1576 |
+
+The bounding radius is the distance from the body origin to the farthest
+collision-box corner. It is useful for placing objects without overlap, for
+example when dropping a random pile into a bin.
+
+## Using the objects in Drake
+
+```python
+from pydrake.all import AddMultibodyPlantSceneGraph, DiagramBuilder, Parser, RigidTransform
+
+builder = DiagramBuilder()
+plant, scene_graph = AddMultibodyPlantSceneGraph(builder, time_step=0.004)
+parser = Parser(plant)
+parser.SetAutoRenaming(True)           # allows loading the same object twice
+hdd = parser.AddModels("SWOL/urdf/hdd_3_5.urdf")[0]
+plant.SetDefaultFloatingBaseBodyPose(plant.GetBodyByName("hdd_3_5", hdd), RigidTransform([0, 0, 0.1]))
+plant.Finalize()
+```
+
+Each URDF has a single link with the same name as the file. Mesh paths in the
+URDFs are relative (`../meshes/<name>/...`), so the folder can be placed anywhere.
+
+### Contact properties
+All collision geometry uses the same proximity properties:
+
+- compliant hydroelastic contact, hydroelastic modulus 1e7 Pa
+- Hunt–Crossley dissipation 3 s/m
+- static and dynamic friction μ = 1.0
+
+Hydroelastic contact needs a discrete `MultibodyPlant` with
+`plant.set_contact_model(ContactModel.kHydroelasticWithFallback)`. Point
+contact also works, but grasps are less stable.
+
+Mass and inertia assume uniform density over the collision boxes.
+
+## Layout
+
+```
+urdf/<name>.urdf       one URDF per object
+meshes/<name>/         visual meshes: one OBJ per colour, plus OBJ/MTL/PNG per textured label
+tools/gen_ewaste.py    the object builders and the URDF writer
+tools/meshlib.py       small procedural-mesh toolkit (trimesh + shapely)
+```
+
+## Regenerating or adding objects
+
+```bash
+pip install -r requirements.txt
+python tools/gen_ewaste.py                  # all objects
+python tools/gen_ewaste.py router keyboard  # only these
+```
+
+Each object is a builder function in `tools/gen_ewaste.py`, for example
+`router()`. It is built in millimetres around its body origin from primitives
+in `meshlib.py`:
+- boxes and rounded boxes,
+- cylinders, rings and revolved profiles,
+- extruded 2D outlines,
+- lofts through rounded-rectangle sections, and convex hulls,
+- tubes swept along a path.
+
+Text, labels and displays are drawn with Pillow and placed on flat textured
+patches.
+
+To add an object:
+1. Write a builder that returns a `Parts` collection.
+2. Add an entry to `OBJECTS` with the name, a description, the mass, the
+   builder, and the collision boxes as `(centre, size)` in mm.
+3. Run the script. It writes the meshes and the URDF and prints the bounding
+   radius.
+
+The labels use the Noto Sans font at
+`/usr/share/fonts/google-noto-vf/NotoSans[wght].ttf`. If it is not found, the
+script falls back to Pillow's default font. Set `FONT_PATH` in
+`gen_ewaste.py` to use another font.
+
+## License
+
+TBD.
