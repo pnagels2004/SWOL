@@ -15,6 +15,7 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 from shapely import affinity
 from shapely.geometry import Point, Polygon, box as sbox
+from shapely.ops import unary_union
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from meshlib import (  # noqa: E402
@@ -41,7 +42,8 @@ COLORS = {
     "blue": (0.10, 0.30, 0.80, 1), "glass": (0.06, 0.08, 0.16, 1),
     "glass_clear": (0.90, 0.95, 1.00, 0.18), "ir": (0.28, 0.03, 0.03, 1),
     "body_cam": (0.12, 0.12, 0.13, 1), "orange": (0.95, 0.50, 0.10, 1),
-    "calc_plate": (0.60, 0.61, 0.64, 1), "laptop_base": (0.33, 0.34, 0.37, 1), "kb_key": (0.13, 0.13, 0.15, 1), "phone_body": (0.17, 0.17, 0.19, 1), "screen": (0.03, 0.04, 0.06, 1),
+    "calc_plate": (0.60, 0.61, 0.64, 1), "laptop_base": (0.33, 0.34, 0.37, 1), "kb_key": (0.13, 0.13, 0.15, 1), "dryer": (0.50, 0.10, 0.22, 1),
+    "fabric_blue": (0.12, 0.25, 0.45, 1), "phone_body": (0.17, 0.17, 0.19, 1), "screen": (0.03, 0.04, 0.06, 1),
 }
 
 FONT_PATH = "/usr/share/fonts/google-noto-vf/NotoSans[wght].ttf"
@@ -1111,6 +1113,200 @@ def keyboard():
     return P
 
 
+def top_z(mesh, x, y):
+    """Height of the top surface of a convex mesh above (x, y)."""
+    n, p0 = mesh.face_normals, mesh.triangles[:, 0]
+    up = n[:, 2] > 1e-6
+    n, p0 = n[up], p0[up]
+    return float(np.min((np.sum(n * p0, axis=1) - n[:, 0] * x - n[:, 1] * y) / n[:, 2]))
+
+
+# ------------------------------------------------------------ hedge trimmer
+def hedge_trimmer():
+    """Handheld cordless hedge/shrub shear with its short blade (no pole or
+    extension), 348 x 64 x 80 mm. Blade towards +x."""
+    P = Parts()
+    body = soften(Polygon([(-170, -20), (-170, 25), (-150, 40), (-40, 45), (0, 30), (15, 10), (15, -20),
+                           (0, -35), (-150, -35)]), 12)
+    P.add("green", hull(ext_xz(body, 52), ext_xz(body.buffer(-6), 64)))
+    # rubber grip panels on both sides, trigger underneath, lock button on top
+    for s_ in (-1, 1):
+        P.add("rubber", ext_xz(soften(sbox(-150, -18, -70, 22), 6), 1.0, s_ * 32.2))
+    P.add("plastic_black", rbox((34, 16, 12), 3, (-55, 0, -36)))
+    P.add("red", rbox((16, 12, 6), 2, (-35, 0, 45)))
+    for i in range(3):
+        P.add("green_led" if i < 2 else "grey", box((4, 2.5, 0.6), (-110 + i * 7, 0, 44.6)))
+    P.tex("brand", text_strip(900, 110, [(0.5, "CORDLESS SHRUB SHEAR 3.6V")], COLORS["green"], (235, 240, 235)),
+          quad((-80, -32.08, 28), (1, 0, 0), (0, 0, 1), 80, 9.8), (0, -1, 0))
+    # USB-C charge port with rubber flap at the back
+    P.add("rubber", rbox((1.6, 16, 10), 1, (-170.3, 0, 0)))
+    # gear head cover and the two comb blades
+    P.add("plastic_black", rbox((44, 46, 16), 4, (22, 0, -1)))
+    comb = Point(170, 0).buffer(7).union(sbox(15, -7, 170, 7))
+    comb_lo = unary_union([comb] + [sbox(x - 3, -20, x + 3, 20) for x in range(30, 166, 10)])
+    comb_hi = unary_union([comb] + [sbox(x - 3, -19, x + 3, 19) for x in range(35, 166, 10)])
+    P.add("steel_dark", ext_xy(soften(comb_lo, 1.5), 3.0, -9))
+    P.add("steel", ext_xy(soften(comb_hi, 1.5), 3.0, -6))
+    for x in (60, 120):
+        P.add("chrome", cyl(4, 1.5, c=(x, 0, -2.25), sec=24))
+    return P
+
+
+# ------------------------------------------------------------ wireless headset
+def headset():
+    """Over-ear wireless headset with boom microphone, 96 x 204 x 201 mm.
+    Ear cups facing each other along y, headband up (+z), mic at +y."""
+    P = Parts()
+    for s_ in (-1, 1):
+        y = s_ * 88
+        P.add("plastic_black", rev([(0, -13), (46, -13), (48, -9), (48, 9), (45, 13), (0, 13)], "y", (0, y, 0)))
+        P.add("dark_grey", cyl(40, 1.2, "y", (0, s_ * 101.4, 0)))
+        P.add("red", ring(40, 42, 1.2, "y", (0, s_ * 101.4, 0)))
+        P.add("black", torus(35, 11, "y", (0, s_ * 70, 0)))
+        P.add("rubber", cyl(28, 1.0, "y", (0, s_ * 64, 0)))
+        P.add("dark_grey", tube([(0, s_ * 90, 46), (0, s_ * 90, 64)], 6))  # yoke
+    # headband: outer band and inner padding
+    a = np.linspace(0, np.pi, 41)
+    P.add("dark_grey", tube(np.column_stack([0 * a, 90 * np.cos(a), 62 + 90 * np.sin(a)]), 7))
+    a = np.linspace(np.radians(25), np.radians(155), 31)
+    P.add("black", tube(np.column_stack([0 * a, 81 * np.cos(a), 62 + 81 * np.sin(a)]), 7.5))
+    # boom microphone from the +y cup, controls on that cup
+    P.add("dark_grey", tube([(20, 96, -30), (45, 94, -44), (70, 86, -52), (88, 74, -54)], 3.2))
+    P.add("black", sphere(6.5, (90, 72, -54)))
+    P.add("light_grey", cyl(4, 3, "y", (-30, 102, -25), sec=24))
+    P.add("green_led", cyl(1.2, 1, "y", (-38, 101.6, -14), sec=16))
+    P.add("rubber", cyl(7, 5, "x", (-46, 90, 10), sec=32))  # volume wheel
+    P.tex("logo", text_strip(500, 140, [(0.5, "HS-7")], COLORS["dark_grey"], (200, 200, 205)),
+          quad((0, -102.05, 0), (1, 0, 0), (0, 0, 1), 30, 8.4), (0, -1, 0))
+    return P
+
+
+# ------------------------------------------------------------ hair dryer
+def hair_dryer():
+    """Hair dryer, 2000 W, 210 x 72 x 215 mm (+ cord stub). Nozzle towards
+    +x, handle down."""
+    P = Parts()
+    P.add("dryer", rev([(0, -100), (30, -100), (35, -92), (36, 40), (33, 62), (24, 92), (21, 104), (0, 104)],
+                       "x"))
+    # rear air intake grille, front nozzle
+    P.add("black", cyl(29, 1, "x", (-100.3, 0, 0)))
+    for r in (8, 15, 22):
+        P.add("light_grey", ring(r, r + 2.5, 1.4, "x", (-100.4, 0, 0)))
+    P.add("plastic_black", rev([(0, 0), (21.5, 0), (21.5, 6), (19, 8), (0, 8)], "x", (103, 0, 0)))
+    P.add("black", cyl(17, 1, "x", (111, 0, 0)))
+    for z in (-8, -3, 2, 7):
+        P.add("plastic_black", box((1.5, 30, 1.5), (111.6, 0, z)))
+    # handle, switches on its front, hanging loop and cord at the bottom
+    P.add("dryer", rev([(0, -150), (17, -150), (19.5, -145), (21, -40), (21, -25), (0, -25)], "z", (-30, 0, 0)))
+    P.add("light_grey", rbox((5, 12, 22), 2, (-10, 0, -60)), rbox((5, 12, 16), 2, (-11, 0, -92)))
+    P.add("white", cyl(4.5, 3, "x", (-12, 0, -38), sec=24))
+    P.add("plastic_black", torus(9, 2.5, "y", (-46, 0, -150)))
+    P.add("plastic_black", rev([(0, 0), (7, 0), (6, 10), (4.5, 20), (0, 20)], "-z", (-30, 0, -150)))
+    P.add("black", tube([(-30, 0, -168), (-31, 0, -176), (-35, 0, -182)], 3.2))
+    P.tex("brand", text_strip(800, 120, [(0.5, "IONIC 2000W")], COLORS["dryer"], (235, 225, 228)),
+          quad((-25, -36.05, 8), (1, 0, 0), (0, 0, 1), 46, 6.9), (0, -1, 0))
+    return P
+
+
+# ------------------------------------------------------------ robot vacuum
+def robot_vacuum():
+    """Robot vacuum cleaner, Ø 340 x 95 mm with its lidar turret. Front
+    (bumper, caster) towards +x."""
+    P = Parts()
+    P.add("white", rev([(0, -45), (163, -45), (170, -38), (170, 30), (166, 38), (158, 40), (0, 40)]))
+    P.add("plastic_black", cyl(150, 0.4, c=(0, 0, 40.2)))
+    # front bumper (half ring) with its seams
+    wedge = Polygon([(0, 0), (300 * np.cos(np.radians(-80)), 300 * np.sin(np.radians(-80))), (300, -300),
+                     (300, 300), (300 * np.cos(np.radians(80)), 300 * np.sin(np.radians(80)))])
+    P.add("dark_grey", ext_xy(Point(0, 0).buffer(171, 64).difference(Point(0, 0).buffer(166, 64))
+                              .intersection(wedge), 66, -38))
+    # lidar turret and buttons
+    P.add("white", cyl(40, 10, c=(-60, 0, 45.4)))
+    P.add("black", ring(39.5, 40.8, 5, c=(-60, 0, 45)))
+    P.add("light_grey", cyl(7, 1.2, c=(80, 0, 41), sec=32), cyl(5, 1.2, c=(80, -22, 41), sec=32),
+          cyl(5, 1.2, c=(80, 22, 41), sec=32))
+    P.add("green_led", ring(7, 8.5, 0.8, c=(80, 0, 41)))
+    P.tex("brand", text_strip(900, 110, [(0.5, "ROBOCLEAN S7")], COLORS["plastic_black"], (175, 175, 180)),
+          quad((25, 0, 40.45), (0, -1, 0), (1, 0, 0), 60, 7.3), (0, 0, 1))
+    # underside: drive wheels, caster, side brush, main brush, charge contacts
+    zb = -45.05
+    for y in (-115, 115):
+        P.add("black", box((80, 32, 0.3), (0, y, zb)))
+        P.add("rubber", cyl(30, 22, "y", (0, y, -16)))
+    P.add("dark_grey", cyl(11, 12, "y", (135, 0, -38)))
+    P.add("black", box((40, 180, 0.3), (-30, 0, zb)))
+    P.add("light_grey", cyl(12, 170, "y", (-30, 0, -36)))
+    for k in range(3):
+        a_ = np.radians(120 * k + 20)
+        P.add("black", tube([(105, 80, -46), (105 + 42 * np.cos(a_), 80 + 42 * np.sin(a_), -46.3)], 1.2))
+    P.add("grey", cyl(8, 3, c=(105, 80, -45)))
+    for y in (-25, 25):
+        P.add("chrome", box((18, 8, 0.3), (150, y, zb)))
+    P.tex("rating", rating_label("ROBOT VACUUM CLEANER", ("MODEL: RC-S7", "14.4V ⎓ 2600mAh Li-ion",
+                                                         "CHARGE: 20V ⎓ 0.6A", "MADE IN CHINA")),
+          quad((-90, 0, zb - 0.2), (0, 1, 0), (1, 0, 0), 56, 32), (0, 0, -1))
+    return P
+
+
+# ------------------------------------------------------------ Bluetooth speaker
+def speaker():
+    """Portable cylindrical Bluetooth speaker, 182 x 73 x 73 mm, lying on its
+    side with the axis along x."""
+    P = Parts()
+    P.add("fabric_blue", cyl(35, 152, "x", sec=96))
+    for s_ in (-1, 1):  # rubber end caps with passive radiators
+        P.add("rubber", tf(rev([(0, 0), (36.5, 0), (36.5, 12), (34, 15), (0, 15)], "x"),
+                           (s_ * 76, 0, 0), (0, 0, 0 if s_ > 0 else np.pi)))
+        P.add("dark_grey", cyl(25, 1, "x", (s_ * 91, 0, 0)))
+        P.add("chrome", ring(25, 27, 1.2, "x", (s_ * 91, 0, 0)))
+        P.add("light_grey", cyl(8, 1.2, "x", (s_ * 91.2, 0, 0)))
+    # control strip on top, rubber foot underneath, charge flap
+    P.add("rubber", box((112, 14, 3), (0, 0, 34.3)))
+    P.tex("buttons", text_strip(1600, 200, [(0.1, "PWR"), (0.3, "−"), (0.5, "▶"), (0.7, "+"), (0.9, "BT")],
+                                COLORS["rubber"], (215, 215, 215), size=110),
+          quad((0, 0, 35.85), (1, 0, 0), (0, 1, 0), 108, 13.5), (0, 0, 1))
+    P.add("rubber", box((120, 18, 3), (0, 0, -34.2)))
+    P.add("dark_grey", rbox((1.5, 14, 9), 0.6, (91.4, 0, -18)))
+    P.add("chrome", rbox((34, 1.2, 8), 0.5, (0, -35.2, 0)))
+    P.tex("logo", text_strip(500, 120, [(0.5, "SOUNDROLL")], COLORS["chrome"], (40, 40, 45)),
+          quad((0, -35.85, 0), (1, 0, 0), (0, 0, 1), 32, 7.7), (0, -1, 0))
+    return P
+
+
+# ------------------------------------------------------------ wireless mouse
+def mouse():
+    """Wireless optical mouse, 115 x 62 x 38 mm. Buttons towards +x."""
+    P = Parts()
+    shell = loft_rrect([(0, 0, -19, 108, 56, 24), (0, 0, -16, 115, 62, 27), (0, 0, -6, 113, 61, 27),
+                        (-4, 0, 5, 100, 56, 24), (-10, 0, 12, 76, 48, 21), (-14, 0, 17, 46, 34, 15),
+                        (-15, 0, 19, 20, 16, 7)])
+    P.add("dark_grey", shell)
+    # button seams, scroll wheel, DPI button, side buttons
+    xs = np.linspace(56, 6, 12)
+    P.add("black", tube([(x, 0, top_z(shell, x, 0) + 0.05) for x in xs], 0.5, sec=8))
+    ys = np.linspace(-25, 25, 12)
+    P.add("black", tube([(6, y, top_z(shell, 6, y) + 0.05) for y in ys], 0.5, sec=8))
+    zw = top_z(shell, 33, 0)
+    P.add("black", ext_xy(rrect(20, 9, 3, 33, 0), 1.0, zw - 1.2))  # wheel slot
+    P.add("rubber", tf(ext_xz(star(10, 9.3, 24), 7), (33, 0, zw - 6.5)))  # ribbed scroll wheel
+    P.add("dark_grey", rbox((7, 5, 3), 1.2, (14, 0, top_z(shell, 14, 0) - 0.6)))
+    for x in (-4, 16):
+        P.add("dark_grey", rbox((16, 2, 6), 0.8, (x, 30.4, -4)))
+    P.add("green_led", cyl(1.0, 1, c=(-2, 0, top_z(shell, -2, 0) - 0.3), sec=16))
+    # underside: PTFE feet, sensor, power switch, label
+    zb = -19.05
+    P.add("white", box((14, 3, 0.4), (45, 0, zb)), box((14, 3, 0.4), (-45, 0, zb)),
+          box((3, 10, 0.4), (0, 18, zb)), box((3, 10, 0.4), (0, -18, zb)))
+    P.add("chrome", ring(4, 6, 0.3, c=(8, 0, zb)))
+    P.add("red_bright", cyl(1.6, 0.3, c=(8, 0, zb - 0.05), sec=16))
+    P.add("black", box((10, 5, 0.3), (-15, 0, zb)))
+    P.add("light_grey", box((4, 4, 0.5), (-13, 0, zb - 0.1)))
+    P.tex("rating", rating_label("WIRELESS MOUSE", ("MODEL: WM-220", "2.4 GHz  ·  1600 DPI", "1.5V AA x 1",
+                                                   "MADE IN CHINA")),
+          quad((-30, 0, zb - 0.03), (0, 1, 0), (1, 0, 0), 28, 16), (0, 0, -1))
+    return P
+
+
 OBJECTS = [
     ("hdd_3_5", '3.5" SATA hard disk drive, 147 x 101.6 x 26.1 mm', 0.62, lambda: hdd(HDD35),
      [((0, 0, 0), (147, 101.6, 26.1))]),
@@ -1140,6 +1336,20 @@ OBJECTS = [
      [((0, 0, 0), (220, 140, 35)), ((-88, -3, 21.5), (14, 140, 8)), ((88, -3, 21.5), (14, 140, 8))]),
     ("keyboard", "64-key (65 %) mechanical keyboard, 296 x 104 x 25 mm", 0.62, keyboard,
      [((0, 0, -6), (296, 104, 18)), ((0, 0, 6.5), (286, 96, 7))]),
+    ("hedge_trimmer", "Handheld cordless hedge/shrub shear with short blade, 348 x 64 x 80 mm", 0.75,
+     hedge_trimmer, [((-77.5, 0, 5), (185, 64, 80)), ((95, 0, -5), (165, 40, 8))]),
+    ("headset", "Over-ear wireless headset with boom microphone, 96 x 204 x 201 mm", 0.28, headset,
+     [((0, -80.5, 0), (96, 43, 96)), ((0, 80.5, 0), (96, 43, 96)), ((0, -83, 88), (20, 26, 60)),
+      ((0, 83, 88), (20, 26, 60)), ((0, 0, 138), (20, 140, 30))]),
+    ("hair_dryer", "Hair dryer, 2000 W, 211 x 72 x 186 mm", 0.55, hair_dryer,
+     [((5, 0, 0), (210, 72, 72)), ((-30, 0, -90), (44, 44, 120))]),
+    ("robot_vacuum", "Robot vacuum cleaner, 340 mm diameter x 95 mm", 3.0, robot_vacuum,
+     [((0, 0, -2.5), (340, 140, 85)), ((0, 0, -2.5), (140, 340, 85)), ((0, 0, -2.5), (290, 178, 85)),
+      ((0, 0, -2.5), (178, 290, 85)), ((-60, 0, 45), (80, 80, 10))]),
+    ("speaker", "Portable cylindrical Bluetooth speaker, 182 x 73 x 73 mm", 0.55, speaker,
+     [((0, 0, 0), (182, 66, 24)), ((0, 0, 0), (182, 24, 66)), ((0, 0, 0), (182, 52, 52))]),
+    ("mouse", "Wireless optical mouse, 115 x 62 x 38 mm", 0.09, mouse,
+     [((0, 0, -8), (115, 62, 22)), ((-12, 0, 11), (70, 46, 16))]),
 ]
 
 # Hydroelastic contact: compliant objects, so a grasp holds them with contact

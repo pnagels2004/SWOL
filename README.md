@@ -34,6 +34,12 @@ changed, rescaled or extended without a CAD tool.
 | `hand_mixer` | Kitchen hand mixer without beaters, 350 W | 190 × 84 × 131 | 0.95 | 4 | 0.1182 |
 | `router` | Wi-Fi router, two antennas folded flat on top | 220 × 143 × 43 | 0.45 | 3 | 0.1316 |
 | `keyboard` | 64-key (65 %) mechanical keyboard | 296 × 104 × 25 | 0.62 | 2 | 0.1576 |
+| `hedge_trimmer` | Handheld cordless hedge/shrub shear, short blade, no pole | 348 × 64 × 80 | 0.75 | 2 | 0.1788 |
+| `headset` | Over-ear wireless headset with boom microphone | 96 × 204 × 201 | 0.28 | 5 | 0.1685 |
+| `hair_dryer` | Hair dryer, 2000 W (+ cord stub) | 210 × 72 × 186 | 0.55 | 2 | 0.1603 |
+| `robot_vacuum` | Robot vacuum cleaner with lidar turret | Ø 340 × 95 | 3.00 | 5 | 0.1893 |
+| `speaker` | Portable cylindrical Bluetooth speaker | 182 × 73 × 73 | 0.55 | 3 | 0.0981 |
+| `mouse` | Wireless optical mouse | 115 × 62 × 38 | 0.09 | 2 | 0.0680 |
 
 A picture of every object is in [`pictures/`](pictures), e.g.
 [`pictures/hand_mixer.png`](pictures/hand_mixer.png).

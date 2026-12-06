@@ -25,9 +25,11 @@ ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 OUT = os.path.join(ROOT, "pictures")
 BACKGROUND = np.array([1.0, 1.0, 1.0])
 # group picture: rows from back to front (tall objects at the back)
-ROWS = [["ebike_battery", "drill", "camera", "hand_mixer"],
-        ["laptop", "alarm_clock", "router", "keyboard"],
-        ["hdd_3_5", "hdd_2_5", "calculator", "tv_remote", "phone_handset"]]
+ROWS = [["drill", "headset", "camera", "hair_dryer", "hand_mixer"],
+        ["ebike_battery", "robot_vacuum", "alarm_clock", "speaker"],
+        ["laptop", "router", "keyboard", "hedge_trimmer"],
+        ["hdd_3_5", "hdd_2_5", "calculator", "tv_remote", "phone_handset", "mouse"]]
+YAW = {"headset": np.pi / 2}  # turned to face the camera in the group picture
 
 
 def resting_height(boxes):
@@ -94,16 +96,19 @@ def main():
     assert sorted(objects) == sorted(n for row in ROWS for n in row), "ROWS must list every object once"
     placements, y, gap = [], 0.0, 0.05
     for row in ROWS:
-        depth = max(max(abs(c[1]) + s[1] / 2 for c, s in objects[n]) for n in row) / 1000
-        widths = [max(abs(c[0]) + s[0] / 2 for c, s in objects[n]) / 1000 for n in row]
+        def half(n, axis):  # half extent along x (0) or y (1) of the (possibly turned) object
+            return max(abs(c[axis ^ (n in YAW)]) + s[axis ^ (n in YAW)] / 2 for c, s in objects[n]) / 1000
+        depth = max(half(n, 1) for n in row)
+        widths = [half(n, 0) for n in row]
         x = -(sum(2 * w for w in widths) + gap * (len(row) - 1)) / 2
         y -= depth
         for name, w in zip(row, widths):
             x += w
-            placements.append((name, RigidTransform([x, y, resting_height(objects[name])])))
+            placements.append((name, RigidTransform(RotationMatrix.MakeZRotation(YAW.get(name, 0.0)),
+                                                    [x, y, resting_height(objects[name])])))
             x += w + gap
         y -= depth + gap
-    X_WC = look_at([0, (y + gap) / 2, 0.0], np.radians(-90), np.radians(48), 1.75)
+    X_WC = look_at([0, (y + gap) / 2, 0.0], np.radians(-90), np.radians(50), 2.3)
     render(placements, X_WC, size=(2400, 1500)).save(os.path.join(OUT, "all_objects.png"))
     print("pictures/all_objects.png")
 
