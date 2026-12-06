@@ -1154,8 +1154,8 @@ def hedge_trimmer():
 
 # ------------------------------------------------------------ wireless headset
 def headset():
-    """Over-ear wireless headset with boom microphone, 96 x 204 x 201 mm.
-    Ear cups facing each other along y, headband up (+z), mic at +y."""
+    """Over-ear wireless headset, 96 x 204 x 201 mm. Ear cups facing each
+    other along y, headband up (+z), controls on the +y cup."""
     P = Parts()
     for s_ in (-1, 1):
         y = s_ * 88
@@ -1170,9 +1170,7 @@ def headset():
     P.add("dark_grey", tube(np.column_stack([0 * a, 90 * np.cos(a), 62 + 90 * np.sin(a)]), 7))
     a = np.linspace(np.radians(25), np.radians(155), 31)
     P.add("black", tube(np.column_stack([0 * a, 81 * np.cos(a), 62 + 81 * np.sin(a)]), 7.5))
-    # boom microphone from the +y cup, controls on that cup
-    P.add("dark_grey", tube([(20, 96, -30), (45, 94, -44), (70, 86, -52), (88, 74, -54)], 3.2))
-    P.add("black", sphere(6.5, (90, 72, -54)))
+    # controls on the +y cup
     P.add("light_grey", cyl(4, 3, "y", (-30, 102, -25), sec=24))
     P.add("green_led", cyl(1.2, 1, "y", (-38, 101.6, -14), sec=16))
     P.add("rubber", cyl(7, 5, "x", (-46, 90, 10), sec=32))  # volume wheel
@@ -1338,14 +1336,15 @@ OBJECTS = [
      [((0, 0, -6), (296, 104, 18)), ((0, 0, 6.5), (286, 96, 7))]),
     ("hedge_trimmer", "Handheld cordless hedge/shrub shear with short blade, 348 x 64 x 80 mm", 0.75,
      hedge_trimmer, [((-77.5, 0, 5), (185, 64, 80)), ((95, 0, -5), (165, 40, 8))]),
-    ("headset", "Over-ear wireless headset with boom microphone, 96 x 204 x 201 mm", 0.28, headset,
+    ("headset", "Over-ear wireless headset, 96 x 204 x 201 mm", 0.28, headset,
      [((0, -80.5, 0), (96, 43, 96)), ((0, 80.5, 0), (96, 43, 96)), ((0, -83, 88), (20, 26, 60)),
       ((0, 83, 88), (20, 26, 60)), ((0, 0, 138), (20, 140, 30))]),
     ("hair_dryer", "Hair dryer, 2000 W, 211 x 72 x 186 mm", 0.55, hair_dryer,
      [((5, 0, 0), (210, 72, 72)), ((-30, 0, -90), (44, 44, 120))]),
     ("robot_vacuum", "Robot vacuum cleaner, 340 mm diameter x 95 mm", 3.0, robot_vacuum,
-     [((0, 0, -2.5), (340, 140, 85)), ((0, 0, -2.5), (140, 340, 85)), ((0, 0, -2.5), (290, 178, 85)),
-      ((0, 0, -2.5), (178, 290, 85)), ((-60, 0, 45), (80, 80, 10))]),
+     # a disc as 4 boxes whose corners lie on its 170 mm radius
+     [((0, 0, -2.5), (324, 104, 85)), ((0, 0, -2.5), (104, 324, 85)), ((0, 0, -2.5), (260, 220, 85)),
+      ((0, 0, -2.5), (220, 260, 85)), ((-60, 0, 45), (80, 80, 10))]),
     ("speaker", "Portable cylindrical Bluetooth speaker, 182 x 73 x 73 mm", 0.55, speaker,
      [((0, 0, 0), (182, 66, 24)), ((0, 0, 0), (182, 24, 66)), ((0, 0, 0), (182, 52, 52))]),
     ("mouse", "Wireless optical mouse, 115 x 62 x 38 mm", 0.09, mouse,

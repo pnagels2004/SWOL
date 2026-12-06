@@ -2,7 +2,9 @@
 
     python tools/render_pictures.py            (run from the SWOL root)
 
-Writes pictures/<name>.png and pictures/all_objects.png, rendered with
+Writes pictures/<name>.png (with the collision boxes as a translucent red
+overlay), pictures/all_objects.png and pictures/collision_example.png
+(EXAMPLE without and with its collision boxes), rendered with
 Drake's VTK renderer (offscreen, EGL). Objects stand on the (invisible) ground in their
 default orientation, on a white background.
 """
@@ -13,13 +15,15 @@ import sys
 import numpy as np
 from PIL import Image
 from pydrake.all import (
-    AddMultibodyPlantSceneGraph, CameraInfo, ClippingRange, DepthRange, DepthRenderCamera, DiagramBuilder,
+    AddMultibodyPlantSceneGraph, Box, CameraInfo, ClippingRange, DepthRange, DepthRenderCamera, DiagramBuilder,
     MakeRenderEngineVtk, Parser, RenderCameraCore, RenderEngineVtkParams, RgbdSensor, RigidTransform,
     RotationMatrix,
 )
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from gen_ewaste import OBJECTS  # noqa: E402
+
+BOXES = {o[0]: o[4] for o in OBJECTS}  # collision boxes (centre, size) in mm
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 OUT = os.path.join(ROOT, "pictures")
@@ -29,6 +33,8 @@ ROWS = [["drill", "headset", "camera", "hair_dryer", "hand_mixer"],
         ["ebike_battery", "robot_vacuum", "alarm_clock", "speaker"],
         ["laptop", "router", "keyboard", "hedge_trimmer"],
         ["hdd_3_5", "hdd_2_5", "calculator", "tv_remote", "phone_handset", "mouse"]]
+COLLISION_RGBA = np.array([1.0, 0.25, 0.25, 0.35])  # light red, translucent
+EXAMPLE = "drill"
 YAW = {"headset": np.pi / 2}  # turned to face the camera in the group picture
 
 
@@ -47,8 +53,9 @@ def look_at(target, azimuth, elevation, dist):
     return RigidTransform(RotationMatrix(np.column_stack([x, np.cross(z, x), z])), p)
 
 
-def render(placements, X_WC, size=(1600, 1200), fov=np.pi / 6):
-    """placements: [(name, X_W_body)] -> RGB image."""
+def render(placements, X_WC, size=(1600, 1200), fov=np.pi / 6, collision=False):
+    """placements: [(name, X_W_body)] -> RGB image. With ``collision``, the
+    collision boxes are drawn on top as translucent red boxes."""
     builder = DiagramBuilder()
     plant, scene_graph = AddMultibodyPlantSceneGraph(builder, 0.0)
     scene_graph.AddRenderer("vtk", MakeRenderEngineVtk(
@@ -58,6 +65,12 @@ def render(placements, X_WC, size=(1600, 1200), fov=np.pi / 6):
     for name, X in placements:
         model = parser.AddModels(os.path.join(ROOT, "urdf", f"{name}.urdf"))[0]
         plant.WeldFrames(plant.world_frame(), plant.GetFrameByName(name, model), X)
+        if collision:
+            body = plant.GetBodyByName(name, model)
+            for i, (c, s) in enumerate(BOXES[name]):  # 0.5 mm larger, so faces don't flicker
+                plant.RegisterVisualGeometry(body, RigidTransform(np.array(c) / 1000),
+                                             Box(*((np.array(s) + 1.0) / 1000)), f"collision_{i}",
+                                             COLLISION_RGBA)
     plant.Finalize()
     core = RenderCameraCore("vtk", CameraInfo(size[0], size[1], fov), ClippingRange(0.01, 20), RigidTransform())
     sensor = builder.AddSystem(RgbdSensor(plant.GetBodyFrameIdOrThrow(plant.world_body().index()), X_WC,
@@ -88,9 +101,19 @@ def main():
         corners = [np.array(c) + np.array(s) / 2 * np.array([i, j, k]) for c, s in boxes
                    for i in (-1, 1) for j in (-1, 1) for k in (-1, 1)]
         radius = max(np.linalg.norm(p) for p in corners) / 1000
-        X_WC = look_at([0, 0, z], np.radians(-55), np.radians(32), 3.6 * radius)
-        render([(name, RigidTransform([0, 0, z]))], X_WC).save(os.path.join(OUT, f"{name}.png"))
+        lo = np.min([np.array(c) - np.array(s) / 2 for c, s in boxes], axis=0) / 1000
+        hi = np.max([np.array(c) + np.array(s) / 2 for c, s in boxes], axis=0) / 1000
+        X_WC = look_at((lo + hi) / 2 + [0, 0, z], np.radians(-55), np.radians(32), 4.0 * radius)
+        placement = [(name, RigidTransform([0, 0, z]))]
+        render(placement, X_WC, collision=True).save(os.path.join(OUT, f"{name}.png"))
         print(f"pictures/{name}.png")
+        if name == EXAMPLE:  # visual and collision side by side, for the README
+            a, b = render(placement, X_WC), render(placement, X_WC, collision=True)
+            pair = Image.new("RGB", (a.width + b.width, max(a.height, b.height)), (255, 255, 255))
+            pair.paste(a, (0, 0))
+            pair.paste(b, (a.width, 0))
+            pair.save(os.path.join(OUT, "collision_example.png"))
+            print("pictures/collision_example.png")
     # all objects together
     objects = {o[0]: o[4] for o in OBJECTS}
     assert sorted(objects) == sorted(n for row in ROWS for n in row), "ROWS must list every object once"

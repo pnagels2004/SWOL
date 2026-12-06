@@ -35,14 +35,15 @@ changed, rescaled or extended without a CAD tool.
 | `router` | Wi-Fi router, two antennas folded flat on top | 220 × 143 × 43 | 0.45 | 3 | 0.1316 |
 | `keyboard` | 64-key (65 %) mechanical keyboard | 296 × 104 × 25 | 0.62 | 2 | 0.1576 |
 | `hedge_trimmer` | Handheld cordless hedge/shrub shear, short blade, no pole | 348 × 64 × 80 | 0.75 | 2 | 0.1788 |
-| `headset` | Over-ear wireless headset with boom microphone | 96 × 204 × 201 | 0.28 | 5 | 0.1685 |
+| `headset` | Over-ear wireless headset | 96 × 204 × 201 | 0.28 | 5 | 0.1685 |
 | `hair_dryer` | Hair dryer, 2000 W (+ cord stub) | 210 × 72 × 186 | 0.55 | 2 | 0.1603 |
-| `robot_vacuum` | Robot vacuum cleaner with lidar turret | Ø 340 × 95 | 3.00 | 5 | 0.1893 |
+| `robot_vacuum` | Robot vacuum cleaner with lidar turret | Ø 340 × 95 | 3.00 | 5 | 0.1761 |
 | `speaker` | Portable cylindrical Bluetooth speaker | 182 × 73 × 73 | 0.55 | 3 | 0.0981 |
 | `mouse` | Wireless optical mouse | 115 × 62 × 38 | 0.09 | 2 | 0.0680 |
 
 A picture of every object is in [`pictures/`](pictures), e.g.
-[`pictures/hand_mixer.png`](pictures/hand_mixer.png).
+[`pictures/hand_mixer.png`](pictures/hand_mixer.png). The collision geometry is
+drawn over each object as translucent red boxes.
 
 The bounding radius is the distance from the body origin to the farthest
 collision-box corner. It is useful for placing objects without overlap, for
@@ -64,6 +65,16 @@ plant.Finalize()
 
 Each URDF has a single link with the same name as the file. Mesh paths in the
 URDFs are relative (`../meshes/<name>/...`), so the folder can be placed anywhere.
+
+### Visual vs. collision geometry
+The detailed mesh is used only for rendering (and so for simulated cameras).
+Contact uses a few boxes per object, red in the pictures. Below is the drill,
+without and with its 4 collision boxes:
+
+![Drill: visual mesh (left) and collision boxes (right)](pictures/collision_example.png)
+
+Concave details are therefore solid for contact: the gap under the hand-mixer
+handle, the space between the keycaps, the inside of the headband.
 
 ### Contact properties
 All collision geometry uses the same proximity properties:

@@ -4,9 +4,9 @@
 <robot xmlns:drake="http://drake.mit.edu" name="robot_vacuum">
   <link name="robot_vacuum">
     <inertial>
-      <origin xyz="-0.00023 0.00000 -0.00232" rpy="0 0 0"/>
+      <origin xyz="-0.00025 0.00000 -0.00230" rpy="0 0 0"/>
       <mass value="3.0"/>
-      <inertia ixx="0.0174093" ixy="0" ixz="3.21965e-05" iyy="0.0174499" iyz="0" izz="0.0312092"/>
+      <inertia ixx="0.0162639" ixy="0" ixz="3.51206e-05" iyy="0.0163083" iyz="0" izz="0.0289187"/>
     </inertial>
     <visual name="white">
       <origin xyz="0 0 0" rpy="0 0 0"/>
@@ -63,7 +63,7 @@
     </visual>
     <collision name="robot_vacuum_collision_0">
       <origin xyz="0 0 -0.0025" rpy="0 0 0"/>
-      <geometry><box size="0.34 0.14 0.085"/></geometry>
+      <geometry><box size="0.324 0.104 0.085"/></geometry>
       <drake:proximity_properties>
         <drake:compliant_hydroelastic/>
         <drake:hydroelastic_modulus value="1e7"/>
@@ -75,7 +75,7 @@
     </collision>
     <collision name="robot_vacuum_collision_1">
       <origin xyz="0 0 -0.0025" rpy="0 0 0"/>
-      <geometry><box size="0.14 0.34 0.085"/></geometry>
+      <geometry><box size="0.104 0.324 0.085"/></geometry>
       <drake:proximity_properties>
         <drake:compliant_hydroelastic/>
         <drake:hydroelastic_modulus value="1e7"/>
@@ -87,7 +87,7 @@
     </collision>
     <collision name="robot_vacuum_collision_2">
       <origin xyz="0 0 -0.0025" rpy="0 0 0"/>
-      <geometry><box size="0.29 0.178 0.085"/></geometry>
+      <geometry><box size="0.26 0.22 0.085"/></geometry>
       <drake:proximity_properties>
         <drake:compliant_hydroelastic/>
         <drake:hydroelastic_modulus value="1e7"/>
@@ -99,7 +99,7 @@
     </collision>
     <collision name="robot_vacuum_collision_3">
       <origin xyz="0 0 -0.0025" rpy="0 0 0"/>
-      <geometry><box size="0.178 0.29 0.085"/></geometry>
+      <geometry><box size="0.22 0.26 0.085"/></geometry>
       <drake:proximity_properties>
         <drake:compliant_hydroelastic/>
         <drake:hydroelastic_modulus value="1e7"/>
