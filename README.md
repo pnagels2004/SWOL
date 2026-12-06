@@ -3,7 +3,7 @@
 A library of waste electrical and electronic equipment (WEEE) objects for
 robot simulation, made for e-waste bin picking in
 [Drake](https://drake.mit.edu). Every object is a URDF with a detailed visual
-mesh (labels, ports, buttons, screws, …) and simple box collision geometry with
+mesh (labels, ports, buttons, screws, …) and simple box and cylinder collision geometry with
 hydroelastic contact, so it simulates fast and grasps reliably.
 
 All objects are generated procedurally by a Python script, so they can be
@@ -19,34 +19,34 @@ changed, rescaled or extended without a CAD tool.
 
 ## Objects
 
-| Name | Object | Size [mm] | Mass [kg] | Collision boxes | Bounding radius [m] |
+| Name | Object | Size [mm] | Mass [kg] | Collision shapes | Bounding radius [m] |
 |---|---|---|---|---|---|
-| `hdd_3_5` | 3.5" SATA hard disk drive | 147 × 101.6 × 26.1 | 0.62 | 1 | 0.0903 |
-| `hdd_2_5` | 2.5" SATA hard disk drive | 100 × 69.85 × 9.5 | 0.11 | 1 | 0.0612 |
-| `drill` | 18 V cordless drill/driver with 2 Ah battery pack | 240 × 80 × 236 | 1.45 | 4 | 0.1752 |
-| `tv_remote` | TV remote control | 180 × 50 × 22 | 0.11 | 1 | 0.0941 |
-| `alarm_clock` | Digital bedside alarm clock with LED display | 140 × 75 × 60 | 0.32 | 3 | 0.0849 |
-| `camera` | DSLR camera with 18–55 mm kit lens | 145 × 130 × 102 | 0.95 | 2 | 0.1198 |
-| `calculator` | Solar desk calculator | 145 × 80 × 14 | 0.10 | 1 | 0.0831 |
-| `phone_handset` | Cordless DECT landline handset (no base) | 158 × 50 × 28 | 0.13 | 1 | 0.0842 |
-| `laptop` | Closed 14" laptop | 323 × 224 × 18 | 1.60 | 1 | 0.1967 |
-| `ebike_battery` | Down-tube e-bike battery, 36 V 500 Wh | 360 × 82 × 70 | 2.80 | 1 | 0.1879 |
-| `hand_mixer` | Kitchen hand mixer without beaters, 350 W | 190 × 84 × 131 | 0.95 | 4 | 0.1182 |
-| `router` | Wi-Fi router, two antennas folded flat on top | 220 × 143 × 43 | 0.45 | 3 | 0.1316 |
-| `keyboard` | 64-key (65 %) mechanical keyboard | 296 × 104 × 25 | 0.62 | 2 | 0.1576 |
-| `hedge_trimmer` | Handheld cordless hedge/shrub shear, short blade, no pole | 348 × 64 × 80 | 0.75 | 2 | 0.1788 |
-| `headset` | Over-ear wireless headset | 96 × 204 × 201 | 0.28 | 5 | 0.1685 |
-| `hair_dryer` | Hair dryer, 2000 W (+ cord stub) | 210 × 72 × 186 | 0.55 | 2 | 0.1603 |
-| `robot_vacuum` | Robot vacuum cleaner with lidar turret | Ø 340 × 95 | 3.00 | 5 | 0.1761 |
-| `speaker` | Portable cylindrical Bluetooth speaker | 182 × 73 × 73 | 0.55 | 3 | 0.0981 |
-| `mouse` | Wireless optical mouse | 115 × 62 × 38 | 0.09 | 2 | 0.0680 |
+| `hdd_3_5` | 3.5" SATA hard disk drive | 147 × 101.6 × 26.1 | 0.62 | 1 box | 0.0903 |
+| `hdd_2_5` | 2.5" SATA hard disk drive | 100 × 69.85 × 9.5 | 0.11 | 1 box | 0.0612 |
+| `drill` | 18 V cordless drill/driver with 2 Ah battery pack | 240 × 80 × 236 | 1.45 | 2 boxes, 2 cyl. | 0.1739 |
+| `tv_remote` | TV remote control | 180 × 50 × 22 | 0.11 | 1 box | 0.0941 |
+| `alarm_clock` | Digital bedside alarm clock with LED display | 140 × 75 × 60 | 0.32 | 3 boxes | 0.0849 |
+| `camera` | DSLR camera with 18–55 mm kit lens | 145 × 130 × 102 | 0.95 | 1 box, 1 cyl. | 0.1198 |
+| `calculator` | Solar desk calculator | 145 × 80 × 14 | 0.10 | 1 box | 0.0831 |
+| `phone_handset` | Cordless DECT landline handset (no base) | 158 × 50 × 28 | 0.13 | 1 box | 0.0842 |
+| `laptop` | Closed 14" laptop | 323 × 224 × 18 | 1.60 | 1 box | 0.1967 |
+| `ebike_battery` | Down-tube e-bike battery, 36 V 500 Wh | 360 × 82 × 70 | 2.80 | 1 box | 0.1879 |
+| `hand_mixer` | Kitchen hand mixer without beaters, 350 W | 190 × 84 × 131 | 0.95 | 4 boxes | 0.1182 |
+| `router` | Wi-Fi router, two antennas folded flat on top | 220 × 143 × 43 | 0.45 | 3 boxes | 0.1316 |
+| `keyboard` | 64-key (65 %) mechanical keyboard | 296 × 104 × 25 | 0.62 | 2 boxes | 0.1576 |
+| `hedge_trimmer` | Handheld cordless hedge/shrub shear, short blade, no pole | 348 × 64 × 80 | 0.75 | 2 boxes | 0.1788 |
+| `headset` | Over-ear wireless headset | 96 × 204 × 201 | 0.28 | 9 cyl. | 0.1571 |
+| `hair_dryer` | Hair dryer, 2000 W (+ cord stub) | 210 × 72 × 186 | 0.55 | 3 cyl. | 0.1584 |
+| `robot_vacuum` | Robot vacuum cleaner with lidar turret | Ø 340 × 95 | 3.00 | 2 cyl. | 0.1759 |
+| `speaker` | Portable cylindrical Bluetooth speaker | 182 × 73 × 73 | 0.55 | 1 cyl. | 0.0980 |
+| `mouse` | Wireless optical mouse | 115 × 62 × 38 | 0.09 | 2 boxes | 0.0680 |
 
 A picture of every object is in [`pictures/`](pictures), e.g.
 [`pictures/hand_mixer.png`](pictures/hand_mixer.png). The collision geometry is
-drawn over each object as translucent red boxes.
+drawn over each object in translucent red.
 
 The bounding radius is the distance from the body origin to the farthest
-collision-box corner. It is useful for placing objects without overlap, for
+point of the collision geometry. It is useful for placing objects without overlap, for
 example when dropping a random pile into a bin.
 
 ## Using the objects in Drake
@@ -68,10 +68,11 @@ URDFs are relative (`../meshes/<name>/...`), so the folder can be placed anywher
 
 ### Visual vs. collision geometry
 The detailed mesh is used only for rendering (and so for simulated cameras).
-Contact uses a few boxes per object, red in the pictures. Below is the drill,
-without and with its 4 collision boxes:
+Contact uses a few boxes and cylinders per object, red in the pictures. Below
+is the drill, without and with its collision geometry (cylinders for the motor
+and chuck, boxes for the handle and battery):
 
-![Drill: visual mesh (left) and collision boxes (right)](pictures/collision_example.png)
+![Drill: visual mesh (left) and collision geometry (right)](pictures/collision_example.png)
 
 Concave details are therefore solid for contact: the gap under the hand-mixer
 handle, the space between the keycaps, the inside of the headband.
@@ -87,7 +88,7 @@ Hydroelastic contact needs a discrete `MultibodyPlant` with
 `plant.set_contact_model(ContactModel.kHydroelasticWithFallback)`. Point
 contact also works, but grasps are less stable.
 
-Mass and inertia assume uniform density over the collision boxes.
+Mass and inertia assume uniform density over the collision geometry.
 
 ## Layout
 
@@ -123,7 +124,10 @@ patches.
 To add an object:
 1. Write a builder that returns a `Parts` collection.
 2. Add an entry to `OBJECTS` with the name, a description, the mass, the
-   builder, and the collision boxes as `(centre, size)` in mm.
+   builder, and the collision shapes in mm: boxes as `((cx, cy, cz), (sx, sy, sz))`,
+   cylinders as `("cyl", (cx, cy, cz), radius, length, axis)` with axis `"x"`,
+   `"y"`, `"z"` or a roll-pitch-yaw tuple (see `arc_cylinders` for a curved
+   headband made of cylinders).
 3. Run the script. It writes the meshes and the URDF and prints the bounding
    radius.
 4. Add the object to `ROWS` in `tools/render_pictures.py` and run

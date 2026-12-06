@@ -3,7 +3,7 @@
     python tools/gen_ewaste.py [names...]     (run from the SWOL root; no names = all)
 
 Visuals are procedural meshes (OBJ per colour, a few textured labels/faces).
-Collision stays a handful of boxes per object so the contact simulation
+Collision stays a handful of boxes/cylinders per object so the contact simulation
 cost is unchanged. Everything is built in millimetres, written in metres.
 Body frame = origin of the coordinates used below.
 """
@@ -574,7 +574,7 @@ def camera():
     return P
 
 
-# (name, description, mass [kg], builder, collision boxes [(center mm, size mm)])
+# (name, description, mass [kg], builder, collision shapes: boxes and cylinders, see is_cyl below)
 # ------------------------------------------------------------ shared helpers
 def make_atlas(entries, cell=128, cols=8):
     """Key-label atlas. entries: [(key, main text, sub text, bg rgba, ink rgb)].
@@ -1305,20 +1305,33 @@ def mouse():
     return P
 
 
+def arc_cylinders(centre_yz, R, r, a0, a1, n):
+    """n cylinders (radius r) along an arc of radius R in the y-z plane, from
+    angle a0 to a1 [deg] (0 = +y), e.g. a headband. Each is 2 mm longer than
+    its chord so neighbours overlap."""
+    a = np.radians(np.linspace(a0, a1, n + 1))
+    p = np.column_stack([centre_yz[0] + R * np.cos(a), centre_yz[1] + R * np.sin(a)])
+    out = []
+    for p0, p1 in zip(p[:-1], p[1:]):
+        dy, dz = p1 - p0
+        out.append(("cyl", (0, *((p0 + p1) / 2)), r, float(np.hypot(dy, dz)) + 2, (float(np.arctan2(-dy, dz)), 0, 0)))
+    return out
+
+
 OBJECTS = [
     ("hdd_3_5", '3.5" SATA hard disk drive, 147 x 101.6 x 26.1 mm', 0.62, lambda: hdd(HDD35),
      [((0, 0, 0), (147, 101.6, 26.1))]),
     ("hdd_2_5", '2.5" SATA hard disk drive, 100 x 69.85 x 9.5 mm', 0.11, lambda: hdd(HDD25),
      [((0, 0, 0), (100, 69.85, 9.5))]),
     ("drill", "18V cordless drill/driver with 2Ah battery pack", 1.45, drill,
-     [((0, 0, 75), (190, 62, 62)), ((120, 0, 75), (50, 42, 42)), ((-23, 0, -11), (56, 40, 122)),
+     [("cyl", (0, 0, 75), 31, 190, "x"), ("cyl", (120, 0, 75), 21, 50, "x"), ((-23, 0, -11), (56, 40, 122)),
       ((-21, 0, -103), (112, 80, 54))]),
     ("tv_remote", "TV remote control, 180 x 50 x 22 mm", 0.11, tv_remote,
      [((0, 0, 0), (180, 50, 22))]),
     ("alarm_clock", "Digital bedside alarm clock with LED display, 140 x 75 x 60 mm", 0.32, alarm_clock,
      [((0, 0, -15), (75, 140, 30)), ((-7.25, 0, 7.5), (60.5, 140, 15)), ((-11.75, 0, 22.5), (51.5, 140, 15))]),
     ("camera", "DSLR camera with 18-55 mm kit lens", 0.95, camera,
-     [((-44, 0, 6), (78, 130, 102)), ((18.5, 0, -3), (87, 70, 70))]),
+     [((-44, 0, 6), (78, 130, 102)), ("cyl", (18.5, 0, -3), 33, 87, "x")]),
     ("calculator", "Solar desk calculator, 145 x 80 x 14 mm", 0.10, calculator,
      [((0, 0, 0), (145, 80, 14))]),
     ("phone_handset", "Cordless DECT landline handset without base, 158 x 50 x 28 mm", 0.13, phone_handset,
@@ -1337,16 +1350,15 @@ OBJECTS = [
     ("hedge_trimmer", "Handheld cordless hedge/shrub shear with short blade, 348 x 64 x 80 mm", 0.75,
      hedge_trimmer, [((-77.5, 0, 5), (185, 64, 80)), ((95, 0, -5), (165, 40, 8))]),
     ("headset", "Over-ear wireless headset, 96 x 204 x 201 mm", 0.28, headset,
-     [((0, -80.5, 0), (96, 43, 96)), ((0, 80.5, 0), (96, 43, 96)), ((0, -83, 88), (20, 26, 60)),
-      ((0, 83, 88), (20, 26, 60)), ((0, 0, 138), (20, 140, 30))]),
+     [("cyl", (0, -80.2, 0), 48, 42.4, "y"), ("cyl", (0, 80.2, 0), 48, 42.4, "y")]
+     + arc_cylinders((0, 62), 86, 10, 0, 180, 7)),
     ("hair_dryer", "Hair dryer, 2000 W, 211 x 72 x 186 mm", 0.55, hair_dryer,
-     [((5, 0, 0), (210, 72, 72)), ((-30, 0, -90), (44, 44, 120))]),
+     [("cyl", (-20, 0, 0), 36, 160, "x"), ("cyl", (85.5, 0, 0), 24, 51, "x"),
+      ("cyl", (-30, 0, -87.5), 21, 125, "z")]),
     ("robot_vacuum", "Robot vacuum cleaner, 340 mm diameter x 95 mm", 3.0, robot_vacuum,
-     # a disc as 4 boxes whose corners lie on its 170 mm radius
-     [((0, 0, -2.5), (324, 104, 85)), ((0, 0, -2.5), (104, 324, 85)), ((0, 0, -2.5), (260, 220, 85)),
-      ((0, 0, -2.5), (220, 260, 85)), ((-60, 0, 45), (80, 80, 10))]),
+     [("cyl", (0, 0, -2.5), 170, 85, "z"), ("cyl", (-60, 0, 45.2), 40, 10.4, "z")]),
     ("speaker", "Portable cylindrical Bluetooth speaker, 182 x 73 x 73 mm", 0.55, speaker,
-     [((0, 0, 0), (182, 66, 24)), ((0, 0, 0), (182, 24, 66)), ((0, 0, 0), (182, 52, 52))]),
+     [("cyl", (0, 0, 0), 36.5, 182, "x")]),
     ("mouse", "Wireless optical mouse, 115 x 62 x 38 mm", 0.09, mouse,
      [((0, 0, -8), (115, 62, 22)), ((-12, 0, 11), (70, 46, 16))]),
 ]
@@ -1366,22 +1378,82 @@ PROX = """      <drake:proximity_properties>
 """
 
 
-def inertia_from_boxes(mass, boxes):
-    """Uniform-density inertia of a union of boxes (overlaps ignored), in SI."""
-    c = np.array([b[0] for b in boxes], float) / 1000
-    s = np.array([b[1] for b in boxes], float) / 1000
-    vol = s.prod(axis=1)
+# Collision shapes, in mm in the body frame:
+#   box:       ((cx, cy, cz), (sx, sy, sz))
+#   cylinder:  ("cyl", (cx, cy, cz), radius, length, axis)
+#              axis "x" / "y" / "z", or a roll-pitch-yaw tuple turning +z onto the axis
+def is_cyl(shape):
+    return shape[0] == "cyl"
+
+
+def axis_rpy(axis):
+    return {"x": (0.0, np.pi / 2, 0.0), "y": (-np.pi / 2, 0.0, 0.0), "z": (0.0, 0.0, 0.0)}.get(axis, axis)
+
+
+def rpy_matrix(rpy):
+    """Fixed-axis xyz roll-pitch-yaw (as in URDF and Drake) -> rotation matrix."""
+    r, p, y = rpy
+    Rx = np.array([[1, 0, 0], [0, np.cos(r), -np.sin(r)], [0, np.sin(r), np.cos(r)]])
+    Ry = np.array([[np.cos(p), 0, np.sin(p)], [0, 1, 0], [-np.sin(p), 0, np.cos(p)]])
+    Rz = np.array([[np.cos(y), -np.sin(y), 0], [np.sin(y), np.cos(y), 0], [0, 0, 1]])
+    return Rz @ Ry @ Rx
+
+
+def shape_pose(shape):
+    """(centre [mm], rotation matrix) of a collision shape."""
+    if is_cyl(shape):
+        return np.array(shape[1], float), rpy_matrix(axis_rpy(shape[4]))
+    return np.array(shape[0], float), np.eye(3)
+
+
+def shape_points(shape, n=48):
+    """Points on the shape's outline (box corners, cylinder rims) [mm]."""
+    c, R = shape_pose(shape)
+    if is_cyl(shape):
+        _, _, r, L, _ = shape
+        a = np.linspace(0, 2 * np.pi, n, endpoint=False)
+        local = [(r * np.cos(t), r * np.sin(t), z) for t in a for z in (-L / 2, L / 2)]
+    else:
+        s = np.array(shape[1], float) / 2
+        local = [s * [i, j, k] for i in (-1, 1) for j in (-1, 1) for k in (-1, 1)]
+    return c + np.array(local) @ R.T
+
+
+def shape_mass_props(shape):
+    """(volume [mm^3], inertia per unit mass about its centre, body axes [mm^2])."""
+    c, R = shape_pose(shape)
+    if is_cyl(shape):
+        _, _, r, L, _ = shape
+        vol = np.pi * r * r * L
+        I = np.diag([(3 * r * r + L * L) / 12, (3 * r * r + L * L) / 12, r * r / 2])
+    else:
+        sx, sy, sz = shape[1]
+        vol = sx * sy * sz
+        I = np.diag([sy * sy + sz * sz, sx * sx + sz * sz, sx * sx + sy * sy]) / 12
+    return vol, R @ I @ R.T
+
+
+def inertia_from_shapes(mass, shapes):
+    """Uniform-density mass properties of a union of shapes (overlaps ignored), in SI."""
+    props = [shape_mass_props(sh) for sh in shapes]
+    vol = np.array([v for v, _ in props])
     m = mass * vol / vol.sum()
+    c = np.array([shape_pose(sh)[0] for sh in shapes]) / 1000
     com = (m[:, None] * c).sum(0) / mass
     I = np.zeros((3, 3))
-    for mi, ci, si in zip(m, c, s):
-        Ic = mi / 12 * np.diag([si[1] ** 2 + si[2] ** 2, si[0] ** 2 + si[2] ** 2, si[0] ** 2 + si[1] ** 2])
+    for mi, ci, (_, Ii) in zip(m, c, props):
         d = ci - com
-        I += Ic + mi * (np.dot(d, d) * np.eye(3) - np.outer(d, d))
+        I += mi * Ii / 1e6 + mi * (np.dot(d, d) * np.eye(3) - np.outer(d, d))
     return com, I
 
 
-def build(name, desc, mass, builder, boxes):
+def bounding_radius(shapes):
+    """Largest distance from the body origin to the collision geometry [m]."""
+    return max(np.linalg.norm(p) for sh in shapes for p in shape_points(sh, 96)) / 1000
+
+
+def build(name, desc, mass, builder, shapes):
+    """shapes: the collision boxes and cylinders (see is_cyl)."""
     P = builder()
     out = os.path.join(MESH_DIR, name)
     os.makedirs(out, exist_ok=True)
@@ -1397,7 +1469,7 @@ def build(name, desc, mass, builder, boxes):
         visuals.append((stem, None))
         tris += len(faces)
 
-    com, I = inertia_from_boxes(mass, boxes)
+    com, I = inertia_from_shapes(mass, shapes)
     v_xml = ""
     for stem, rgba in visuals:
         mat = "" if rgba is None else (f'\n      <material name="{name}_{stem}"><color rgba="'
@@ -1406,14 +1478,22 @@ def build(name, desc, mass, builder, boxes):
                   f'      <geometry><mesh filename="../meshes/{name}/{stem}.obj"/></geometry>{mat}\n'
                   f"    </visual>\n")
     c_xml = ""
-    for i, (c, s) in enumerate(boxes):
+    for i, sh in enumerate(shapes):
+        c, _ = shape_pose(sh)
+        if is_cyl(sh):
+            rpy = axis_rpy(sh[4])
+            geom = f'<cylinder radius="{sh[2] / 1000:g}" length="{sh[3] / 1000:g}"/>'
+        else:
+            rpy = (0, 0, 0)
+            geom = f'<box size="{" ".join(f"{x / 1000:g}" for x in sh[1])}"/>'
         c_xml += (f'    <collision name="{name}_collision_{i}">\n'
-                  f'      <origin xyz="{" ".join(f"{x / 1000:g}" for x in c)}" rpy="0 0 0"/>\n'
-                  f'      <geometry><box size="{" ".join(f"{x / 1000:g}" for x in s)}"/></geometry>\n'
+                  f'      <origin xyz="{" ".join(f"{x / 1000:g}" for x in c)}" '
+                  f'rpy="{" ".join(f"{x:.6g}" for x in rpy)}"/>\n'
+                  f'      <geometry>{geom}</geometry>\n'
                   f"{PROX}    </collision>\n")
     urdf = f"""<?xml version="1.0" ?>
 <!-- {desc}. Generated by tools/gen_ewaste.py: detailed visual meshes,
-     box collision geometry (kept simple for simulation speed). -->
+     box/cylinder collision geometry (kept simple for simulation speed). -->
 <robot xmlns:drake="http://drake.mit.edu" name="{name}">
   <link name="{name}">
     <inertial>
@@ -1426,9 +1506,7 @@ def build(name, desc, mass, builder, boxes):
 """
     with open(os.path.join(URDF_DIR, f"{name}.urdf"), "w") as fh:
         fh.write(urdf)
-    corners = [np.array(c) + np.array(s) / 2 * np.array([i, j, k]) for c, s in boxes
-               for i in (-1, 1) for j in (-1, 1) for k in (-1, 1)]
-    radius = max(np.linalg.norm(p) for p in corners) / 1000
+    radius = bounding_radius(shapes)
     print(f"{name:12s} {tris:7d} triangles, {len(visuals):2d} visuals, bounding radius {radius:.4f} m")
     return radius
 

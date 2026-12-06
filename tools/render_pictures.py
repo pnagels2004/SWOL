@@ -2,9 +2,10 @@
 
     python tools/render_pictures.py            (run from the SWOL root)
 
-Writes pictures/<name>.png (with the collision boxes as a translucent red
-overlay), pictures/all_objects.png and pictures/collision_example.png
-(EXAMPLE without and with its collision boxes), rendered with
+Writes pictures/<name>.png (with the collision boxes and cylinders as a
+translucent red overlay), pictures/all_objects.png and
+pictures/collision_example.png (EXAMPLE without and with its collision
+geometry), rendered with
 Drake's VTK renderer (offscreen, EGL). Objects stand on the (invisible) ground in their
 default orientation, on a white background.
 """
@@ -15,15 +16,15 @@ import sys
 import numpy as np
 from PIL import Image
 from pydrake.all import (
-    AddMultibodyPlantSceneGraph, Box, CameraInfo, ClippingRange, DepthRange, DepthRenderCamera, DiagramBuilder,
+    AddMultibodyPlantSceneGraph, Box, CameraInfo, ClippingRange, Cylinder, DepthRange, DepthRenderCamera, DiagramBuilder,
     MakeRenderEngineVtk, Parser, RenderCameraCore, RenderEngineVtkParams, RgbdSensor, RigidTransform,
     RotationMatrix,
 )
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from gen_ewaste import OBJECTS  # noqa: E402
+from gen_ewaste import OBJECTS, is_cyl, shape_points, shape_pose  # noqa: E402
 
-BOXES = {o[0]: o[4] for o in OBJECTS}  # collision boxes (centre, size) in mm
+SHAPES = {o[0]: o[4] for o in OBJECTS}  # collision boxes and cylinders, in mm
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 OUT = os.path.join(ROOT, "pictures")
@@ -38,9 +39,16 @@ EXAMPLE = "drill"
 YAW = {"headset": np.pi / 2}  # turned to face the camera in the group picture
 
 
-def resting_height(boxes):
-    """z of the body origin when the lowest collision box touches the floor [m]."""
-    return -min(c[2] - s[2] / 2 for c, s in boxes) / 1000
+def outline(shapes, yaw=0.0):
+    """Points on the collision geometry [m], turned by ``yaw`` about z."""
+    c, s = np.cos(yaw), np.sin(yaw)
+    R = np.array([[c, -s, 0], [s, c, 0], [0, 0, 1]])
+    return np.vstack([shape_points(sh, 96) for sh in shapes]) @ R.T / 1000
+
+
+def resting_height(shapes):
+    """z of the body origin when the lowest collision point touches the floor [m]."""
+    return -outline(shapes)[:, 2].min()
 
 
 def look_at(target, azimuth, elevation, dist):
@@ -55,7 +63,7 @@ def look_at(target, azimuth, elevation, dist):
 
 def render(placements, X_WC, size=(1600, 1200), fov=np.pi / 6, collision=False):
     """placements: [(name, X_W_body)] -> RGB image. With ``collision``, the
-    collision boxes are drawn on top as translucent red boxes."""
+    collision shapes are drawn on top in translucent red."""
     builder = DiagramBuilder()
     plant, scene_graph = AddMultibodyPlantSceneGraph(builder, 0.0)
     scene_graph.AddRenderer("vtk", MakeRenderEngineVtk(
@@ -67,10 +75,12 @@ def render(placements, X_WC, size=(1600, 1200), fov=np.pi / 6, collision=False):
         plant.WeldFrames(plant.world_frame(), plant.GetFrameByName(name, model), X)
         if collision:
             body = plant.GetBodyByName(name, model)
-            for i, (c, s) in enumerate(BOXES[name]):  # 0.5 mm larger, so faces don't flicker
-                plant.RegisterVisualGeometry(body, RigidTransform(np.array(c) / 1000),
-                                             Box(*((np.array(s) + 1.0) / 1000)), f"collision_{i}",
-                                             COLLISION_RGBA)
+            for i, sh in enumerate(SHAPES[name]):  # 0.5 mm larger, so faces don't flicker
+                c, R = shape_pose(sh)
+                geom = (Cylinder((sh[2] + 0.5) / 1000, (sh[3] + 1.0) / 1000) if is_cyl(sh)
+                        else Box(*((np.array(sh[1]) + 1.0) / 1000)))
+                plant.RegisterVisualGeometry(body, RigidTransform(RotationMatrix(R), c / 1000), geom,
+                                             f"collision_{i}", COLLISION_RGBA)
     plant.Finalize()
     core = RenderCameraCore("vtk", CameraInfo(size[0], size[1], fov), ClippingRange(0.01, 20), RigidTransform())
     sensor = builder.AddSystem(RgbdSensor(plant.GetBodyFrameIdOrThrow(plant.world_body().index()), X_WC,
@@ -96,13 +106,11 @@ def crop(img, margin=0.06):
 def main():
     os.makedirs(OUT, exist_ok=True)
     # one picture per object
-    for name, _, _, _, boxes in OBJECTS:
-        z = resting_height(boxes)
-        corners = [np.array(c) + np.array(s) / 2 * np.array([i, j, k]) for c, s in boxes
-                   for i in (-1, 1) for j in (-1, 1) for k in (-1, 1)]
-        radius = max(np.linalg.norm(p) for p in corners) / 1000
-        lo = np.min([np.array(c) - np.array(s) / 2 for c, s in boxes], axis=0) / 1000
-        hi = np.max([np.array(c) + np.array(s) / 2 for c, s in boxes], axis=0) / 1000
+    for name, _, _, _, shapes in OBJECTS:
+        pts = outline(shapes)
+        z = resting_height(shapes)
+        radius = np.linalg.norm(pts, axis=1).max()
+        lo, hi = pts.min(axis=0), pts.max(axis=0)
         X_WC = look_at((lo + hi) / 2 + [0, 0, z], np.radians(-55), np.radians(32), 4.0 * radius)
         placement = [(name, RigidTransform([0, 0, z]))]
         render(placement, X_WC, collision=True).save(os.path.join(OUT, f"{name}.png"))
@@ -115,12 +123,12 @@ def main():
             pair.save(os.path.join(OUT, "collision_example.png"))
             print("pictures/collision_example.png")
     # all objects together
-    objects = {o[0]: o[4] for o in OBJECTS}
+    objects = SHAPES
     assert sorted(objects) == sorted(n for row in ROWS for n in row), "ROWS must list every object once"
     placements, y, gap = [], 0.0, 0.05
     for row in ROWS:
         def half(n, axis):  # half extent along x (0) or y (1) of the (possibly turned) object
-            return max(abs(c[axis ^ (n in YAW)]) + s[axis ^ (n in YAW)] / 2 for c, s in objects[n]) / 1000
+            return np.abs(outline(objects[n], YAW.get(n, 0.0))[:, axis]).max()
         depth = max(half(n, 1) for n in row)
         widths = [half(n, 0) for n in row]
         x = -(sum(2 * w for w in widths) + gap * (len(row) - 1)) / 2
