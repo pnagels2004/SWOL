@@ -9,6 +9,14 @@ hydroelastic contact, so it simulates fast and grasps reliably.
 All objects are generated procedurally by a Python script, so they can be
 changed, rescaled or extended without a CAD tool.
 
+![All SWOL objects](pictures/all_objects.png)
+
+> **Built with AI.** This library was created with AI assistance: the object
+> builders, the mesh toolkit, the URDFs and this README were written by an AI
+> coding assistant (Claude, by Anthropic), directed and reviewed by the author.
+> Dimensions and masses are realistic estimates, not measurements of specific
+> products.
+
 ## Objects
 
 | Name | Object | Size [mm] | Mass [kg] | Collision boxes | Bounding radius [m] |
@@ -26,6 +34,9 @@ changed, rescaled or extended without a CAD tool.
 | `hand_mixer` | Kitchen hand mixer without beaters, 350 W | 190 × 84 × 131 | 0.95 | 4 | 0.1182 |
 | `router` | Wi-Fi router, two antennas folded flat on top | 220 × 143 × 43 | 0.45 | 3 | 0.1316 |
 | `keyboard` | 64-key (65 %) mechanical keyboard | 296 × 104 × 25 | 0.62 | 2 | 0.1576 |
+
+A picture of every object is in [`pictures/`](pictures), e.g.
+[`pictures/hand_mixer.png`](pictures/hand_mixer.png).
 
 The bounding radius is the distance from the body origin to the farthest
 collision-box corner. It is useful for placing objects without overlap, for
@@ -68,6 +79,8 @@ urdf/<name>.urdf       one URDF per object
 meshes/<name>/         visual meshes: one OBJ per colour, plus OBJ/MTL/PNG per textured label
 tools/gen_ewaste.py    the object builders and the URDF writer
 tools/meshlib.py       small procedural-mesh toolkit (trimesh + shapely)
+tools/render_pictures.py  renders pictures/ (needs Drake)
+pictures/              a picture of every object, and of all objects together
 ```
 
 ## Regenerating or adding objects
@@ -96,6 +109,8 @@ To add an object:
    builder, and the collision boxes as `(centre, size)` in mm.
 3. Run the script. It writes the meshes and the URDF and prints the bounding
    radius.
+4. Add the object to `ROWS` in `tools/render_pictures.py` and run
+   `python tools/render_pictures.py` to update the pictures.
 
 The labels use the Noto Sans font at
 `/usr/share/fonts/google-noto-vf/NotoSans[wght].ttf`. If it is not found, the
