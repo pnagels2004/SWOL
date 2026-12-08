@@ -1030,7 +1030,7 @@ def ebike_battery_frame():
     return P
 
 
-def ebike_battery_rack():
+def ebike_battery():
     """Rear-rack (carrier) e-bike battery, 36 V 418 Wh, 364 x 112 x 74 mm
     (estimated from photos). Flat slab with rail feet underneath; rounded end
     at +x, square end cap at -x with the plug block on top, the contacts in
@@ -1449,8 +1449,8 @@ OBJECTS = [
      ebike_battery_tube, [((0, 0, 0), (360, 82, 70))]),
     ("ebike_battery_frame", "Frame-mounted e-bike battery pack with handle, 36 V 500 Wh, 325 x 92 x 90 mm", 2.6,
      ebike_battery_frame, [((0, 0, 0), (325, 92, 90))]),
-    ("ebike_battery_rack", "Rear-rack e-bike battery pack 36 V 418 Wh, 364 x 112 x 74 mm", 2.6,
-     ebike_battery_rack, [((-2, 0, 0), (364, 112, 74))]),
+    ("ebike_battery", "Rear-rack e-bike battery pack 36 V 418 Wh, 364 x 112 x 74 mm", 2.6,
+     ebike_battery, [((-2, 0, 0), (364, 112, 74))]),
     ("hand_mixer", "Kitchen hand mixer without beaters, 350 W, 190 x 84 x 131 mm", 0.95, hand_mixer,
      [((0, 0, -11.5), (190, 84, 67)), ((-14, 0, 72), (130, 36, 28)), ((-81, 0, 40), (28, 36, 40)),
       ((42, 0, 40), (26, 36, 40))]),
