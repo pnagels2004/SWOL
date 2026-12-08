@@ -239,3 +239,45 @@ def disc(center, u_axis, v_axis, r, n=96):
     uvs = [(0.5, 0.5)] + [(0.5 + 0.5 * np.cos(t), 0.5 + 0.5 * np.sin(t)) for t in a]
     faces = [(0, 1 + i, 1 + (i + 1) % n) for i in range(n)]
     return verts, uvs, faces
+
+
+def pillow_xz(poly, w, r, n=320, steps=6):
+    """Extrude an (x, z) outline symmetric about y = 0 over width w, with all
+    edges around both faces rounded by r (the outline may be concave, as long
+    as its concave radii exceed r). Faces at y = +-w/2."""
+    poly = orient_ccw(poly)
+    ext = poly.exterior
+    pts = np.array([ext.interpolate(t, normalized=True).coords[0] for t in np.linspace(0, 1, n, endpoint=False)])
+    tng = np.roll(pts, -1, axis=0) - np.roll(pts, 1, axis=0)
+    tng /= np.linalg.norm(tng, axis=1)[:, None]
+    nrm = np.c_[tng[:, 1], -tng[:, 0]]  # outward for a CCW outline
+    rings = []
+    for s in (-1, 1):
+        for th in np.linspace(0, np.pi / 2, steps):
+            th = th if s > 0 else np.pi / 2 - th
+            p = pts - r * (1 - np.cos(th)) * nrm
+            rings.append(np.c_[p[:, 0], np.full(n, s * (w / 2 - r + r * np.sin(th))), p[:, 1]])
+    verts = np.vstack(rings)
+    faces = []
+    for k in range(len(rings) - 1):
+        a, b = k * n, (k + 1) * n
+        for j in range(n):
+            j1 = (j + 1) % n
+            faces += [[a + j, a + j1, b + j1], [a + j, b + j1, b + j]]
+    side = trimesh.Trimesh(verts, faces, process=False)
+    # orient the side faces outwards
+    if np.mean(np.einsum("ij,ij->i", side.face_normals[: 2 * n: 2][:, [0, 2]], nrm[: n])) < 0:
+        side.invert()
+    caps = []
+    for s, ring_ in ((-1, rings[0]), (1, rings[-1])):
+        v2, f = trimesh.creation.triangulate_polygon(Polygon(ring_[:, [0, 2]]).buffer(0))
+        cap = trimesh.Trimesh(np.c_[v2[:, 0], np.full(len(v2), s * w / 2), v2[:, 1]], f, process=False)
+        if np.mean(cap.face_normals[:, 1]) * s < 0:
+            cap.invert()
+        caps.append(cap)
+    return trimesh.util.concatenate([side] + caps)
+
+
+def orient_ccw(poly):
+    from shapely.geometry.polygon import orient
+    return orient(poly, 1.0)

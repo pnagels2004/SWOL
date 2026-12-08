@@ -30,7 +30,9 @@ changed, rescaled or extended without a CAD tool.
 | `calculator` | Solar desk calculator | 145 × 80 × 14 | 0.10 | 1 box | 0.0831 |
 | `phone_handset` | Cordless DECT landline handset (no base) | 158 × 50 × 28 | 0.13 | 1 box | 0.0842 |
 | `laptop` | Closed 14" laptop | 323 × 224 × 18 | 1.60 | 1 box | 0.1967 |
-| `ebike_battery` | Down-tube e-bike battery, 36 V 500 Wh | 360 × 82 × 70 | 2.80 | 1 box | 0.1879 |
+| `ebike_battery_tube` | Slim down-tube e-bike battery, 36 V 482 Wh | 360 × 82 × 70 | 2.80 | 1 box | 0.1879 |
+| `ebike_battery_frame` | Frame-mounted e-bike battery with carry handle, 36 V 500 Wh | 325 × 92 × 90 | 2.60 | 1 box | 0.1748 |
+| `ebike_battery_rack` | Rear-rack (carrier) e-bike battery, 36 V 418 Wh | 364 × 112 × 74 | 2.60 | 1 box | 0.1959 |
 | `hand_mixer` | Kitchen hand mixer without beaters, 350 W | 190 × 84 × 131 | 0.95 | 4 boxes | 0.1182 |
 | `router` | Wi-Fi router, two antennas folded flat on top | 220 × 143 × 43 | 0.45 | 3 boxes | 0.1316 |
 | `keyboard` | 64-key (65 %) mechanical keyboard | 296 × 104 × 25 | 0.62 | 2 boxes | 0.1576 |
@@ -75,7 +77,8 @@ and chuck, boxes for the handle and battery):
 ![Drill: visual mesh (left) and collision geometry (right)](pictures/collision_example.png)
 
 Concave details are therefore solid for contact: the gap under the hand-mixer
-handle, the space between the keycaps, the inside of the headband.
+handle and under the handle of `ebike_battery_frame`, the space between the keycaps, the
+inside of the headband.
 
 ### Contact properties
 All collision geometry uses the same proximity properties:

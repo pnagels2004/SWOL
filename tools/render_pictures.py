@@ -31,7 +31,8 @@ OUT = os.path.join(ROOT, "pictures")
 BACKGROUND = np.array([1.0, 1.0, 1.0])
 # group picture: rows from back to front (tall objects at the back)
 ROWS = [["drill", "headset", "camera", "hair_dryer", "hand_mixer"],
-        ["ebike_battery", "robot_vacuum", "alarm_clock", "speaker"],
+        ["ebike_battery_frame", "robot_vacuum", "alarm_clock"],
+        ["ebike_battery_tube", "ebike_battery_rack", "speaker"],
         ["laptop", "router", "keyboard", "hedge_trimmer"],
         ["hdd_3_5", "hdd_2_5", "calculator", "tv_remote", "phone_handset", "mouse"]]
 COLLISION_RGBA = np.array([1.0, 0.25, 0.25, 0.35])  # light red, translucent

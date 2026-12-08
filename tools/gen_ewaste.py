@@ -19,7 +19,7 @@ from shapely.ops import unary_union
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from meshlib import (  # noqa: E402
-    hull, box, cyl, disc, ext_xy, ext_xz, ext_yz, loft_rrect, quad, rbox, rev, ring,
+    hull, box, cyl, disc, ext_xy, ext_xz, ext_yz, loft_rrect, pillow_xz, quad, rbox, rev, ring,
     rrect, soften, sphere, star, tf, torus, tube, write_obj, write_textured_obj,
 )
 
@@ -44,6 +44,9 @@ COLORS = {
     "body_cam": (0.12, 0.12, 0.13, 1), "orange": (0.95, 0.50, 0.10, 1),
     "calc_plate": (0.60, 0.61, 0.64, 1), "laptop_base": (0.33, 0.34, 0.37, 1), "kb_key": (0.13, 0.13, 0.15, 1), "dryer": (0.50, 0.10, 0.22, 1),
     "fabric_blue": (0.12, 0.25, 0.45, 1), "phone_body": (0.17, 0.17, 0.19, 1), "screen": (0.03, 0.04, 0.06, 1),
+    "batt_body": (0.15, 0.155, 0.165, 1), "batt_cover": (0.19, 0.195, 0.205, 1),
+    "batt_panel": (0.16, 0.165, 0.175, 1),
+    "rack_dark": (0.13, 0.135, 0.145, 1), "gunmetal": (0.36, 0.38, 0.42, 1),
 }
 
 FONT_PATH = "/usr/share/fonts/google-noto-vf/NotoSans[wght].ttf"
@@ -907,14 +910,13 @@ def laptop():
 
 
 # ------------------------------------------------------------ e-bike battery
-def battery_label(w_px=1400, h_px=240):
+def battery_label(title, lines, w_px=1400, h_px=240):
     img = Image.new("RGB", (w_px, h_px), (232, 232, 228))
     d = ImageDraw.Draw(img)
     ink, red = (25, 25, 25), (200, 30, 25)
     d.rectangle([0, 0, w_px, 48], fill=(20, 20, 22))
-    d.text((24, 6), "Li-ion BATTERY PACK  ·  E-BIKE POWERPACK 500", font=font(32), fill=(235, 235, 235))
-    for i, t in enumerate(("36V ⎓ 13.4Ah  482Wh", "MODEL: PT-500H   CELLS: 10S4P 18650",
-                           "CHARGE ONLY WITH THE ORIGINAL CHARGER  ·  0°C – 40°C")):
+    d.text((24, 6), title, font=font(32), fill=(235, 235, 235))
+    for i, t in enumerate(lines):
         d.text((24, 64 + 54 * i), t, font=font(40 if i == 0 else 28, i == 0), fill=ink)
     # warning triangle, fire, crossed-out bin, Li-ion recycling mark
     x = 1000
@@ -926,8 +928,8 @@ def battery_label(w_px=1400, h_px=240):
     return img
 
 
-def ebike_battery():
-    """Down-tube e-bike battery, 360 x 82 x 70 mm (incl. the 2 mm rail
+def ebike_battery_tube():
+    """Slim down-tube e-bike battery, 36 V 482 Wh, 360 x 82 x 70 mm (incl. the 2 mm rail
     underneath). Discharge/charge connector at +x, lock at -x."""
     P = Parts()
     L, W, H, zc = 360.0, 82.0, 68.0, 1.0  # shell, centred at z = zc
@@ -962,9 +964,114 @@ def ebike_battery():
     P.add("black", box((1.0, 1.4, 7), (-xe - 0.3, 0, zc + 12)))
     P.add("dark_grey", rbox((1.5, 40, 9), 0.6, (-xe + 0.1, 0, zc - 14)))
     # side labels
-    P.tex("label", battery_label(), quad((0, -W / 2 - 0.08, zc + 0), (1, 0, 0), (0, 0, 1), 210, 36), (0, -1, 0))
-    P.tex("brand", text_strip(1200, 120, [(0.5, "POWERPACK 500")], COLORS["plastic_black"], (200, 202, 206)),
+    P.tex("label", battery_label("Li-ion BATTERY PACK  ·  E-BIKE BATTERY 36V",
+                                ("36V ⎓ 13.4Ah  482Wh", "MODEL: PT-500H   CELLS: 10S4P 18650",
+                                 "CHARGE ONLY WITH THE ORIGINAL CHARGER  ·  0°C – 40°C")),
+          quad((0, -W / 2 - 0.08, zc + 0), (1, 0, 0), (0, 0, 1), 210, 36), (0, -1, 0))
+    P.tex("brand", text_strip(1200, 120, [(0.5, "36 V  ·  482 Wh")], COLORS["plastic_black"], (200, 202, 206)),
           quad((-20, W / 2 + 0.08, zc + 2), (-1, 0, 0), (0, 0, 1), 120, 12), (0, 1, 0))
+    return P
+
+
+EB_L, EB_W, EB_H = 325.0, 92.0, 90.0
+# side outline (x, z): square end at -x (discharge contacts), handle at +x: the
+# top cover slopes down into a hooked lip, with the body cut away underneath
+EB_SIDE = soften(Polygon([
+    (-EB_L / 2, -EB_H / 2), (92, -45), (100, -43), (108, -36), (115, -27.5), (122, -23), (130, -25), (138, -32),
+    (145, -41), (150, -45), (157, -45), (161, -42), (162.5, -37), (158, -25), (150, -9), (140, 7), (125, 24),
+    (105, 37), (80, 44), (50, 45), (-EB_L / 2, EB_H / 2)]), 6, 8)
+EB_SEAM = Polygon([(-200, -8), (55, -8), (80, -11), (100, -17), (122, -23), (122, -60), (200, -60), (200, 100),
+                   (-200, 100)])  # cover = outline inside this (incl. the whole lip)
+
+
+def ebike_battery_frame():
+    """Frame-mounted (down-tube) e-bike battery, 36 V 500 Wh, 325 x 92 x 90 mm.
+    Flat base on the frame (-z). Square end at -x with the discharge contacts,
+    handle at +x: the top cover runs down into a hooked lip with a finger
+    opening on top. Charge LEDs and the on/off button on the +y side."""
+    P = Parts()
+    hz, xe, ys = EB_H / 2, EB_L / 2, EB_W / 2
+    # lower body (hidden where the cover overlaps it) and the cover rolling over its edge
+    P.add("batt_body", pillow_xz(soften(EB_SIDE.difference(affinity.translate(EB_SEAM, 0, 12)), 3, 8), EB_W, 6))
+    P.add("batt_cover", pillow_xz(soften(EB_SIDE.intersection(EB_SEAM), 3, 14).buffer(0.3), EB_W + 0.6, 10))
+    # darker cap over the top of the square end, and a slightly recessed panel on top
+    P.add("black", pillow_xz(soften(EB_SIDE.intersection(sbox(-200, 14, -150, 60)), 2, 0).buffer(0.45), 66, 8))
+    P.add("batt_panel", rbox((150, 54, 0.6), 0.25, (-58, 0, hz + 0.1)))
+    # finger opening in the handle, on its sloping top
+    a = np.arctan2(16, -10)  # direction of the slope, going up and back
+    n = np.array([np.sin(a), 0, -np.cos(a)])  # outward normal of the slope
+    P.add("black", tf(rbox((20, 54, 3), 1.5), np.array([145, 0, -1]) - 1.0 * n, (0, -a, 0)))
+    # +y side, by the square end: slanted LED panel, 5 charge LEDs and the on/off button
+    pnl = soften(Polygon([(-152, -40), (-118, -40), (-128, -2), (-152, -2)]), 2.5)
+    P.add("batt_panel", ext_xz(pnl, 1.0, ys - 0.3))
+    for i in range(5):
+        P.add("green_led" if i < 3 else "grey", box((6, 0.6, 2.0), (-136 + 1.4 * i, ys + 0.35, -7 - 4.4 * i)))
+    P.add("dark_grey", cyl(4.6, 1.2, "y", (-130, ys + 0.4, -31), sec=40))
+    P.add("light_grey", cyl(3.6, 1.4, "y", (-130, ys + 0.5, -31), sec=40))
+    # -x end: recessed contact block (4 slots with contacts) and two guide holes; charging socket above it
+    P.add("black", rbox((2.4, 52, 22), 0.8, (-xe + 0.4, 0, -24)))
+    for y in (-15, -5, 5, 15):
+        P.add("plastic_black", box((0.6, 5.5, 13), (-xe - 0.95, y, -24)))
+        P.add("gold", box((0.4, 1.4, 9), (-xe - 1.2, y, -24)))
+    for y in (-34, 34):
+        P.add("black", cyl(3.0, 0.8, "x", (-xe - 0.2, y, -24), sec=32))
+    P.add("rubber", cyl(9, 1.6, "x", (-xe - 0.6, 0, 2), sec=48))
+    P.add("rubber", rbox((2.2, 6, 4), 1.0, (-xe - 1.0, 0, -9)))
+    # base: two rubber strips that sit on the frame
+    for y in (-28, 28):
+        P.add("rubber", box((200, 6, 0.8), (-30, y, -hz - 0.3)))
+    # markings (no branding): rating label on -y, capacity on top by the square end
+    P.tex("label", battery_label("Li-ion BATTERY PACK  ·  E-BIKE FRAME BATTERY",
+                                 ("36V ⎓ 13.9Ah  500Wh", "MODEL: EB-500F   CELLS: 10S5P 18650",
+                                  "CHARGE ONLY WITH THE ORIGINAL CHARGER  ·  0°C – 40°C")),
+          quad((-20, -ys - 0.08, -24), (1, 0, 0), (0, 0, 1), 140, 24), (0, -1, 0))
+    P.tex("brand", text_strip(1200, 160, [(0.5, "36 V  ·  500 Wh")], COLORS["batt_cover"], (205, 207, 210)),
+          quad((-138, 0, hz + 0.32), (0, 1, 0), (-1, 0, 0), 48, 6.4), (0, 0, 1))
+    return P
+
+
+def ebike_battery_rack():
+    """Rear-rack (carrier) e-bike battery, 36 V 418 Wh, 364 x 112 x 74 mm
+    (estimated from photos). Flat slab with rail feet underneath; rounded end
+    at +x, square end cap at -x with the plug block on top, the contacts in
+    the end face and the key lock. Charge LEDs and button on the +y side."""
+    P = Parts()
+    W, zb, zt = 108.0, -31.0, 31.0  # body width, bottom and top of the body
+    side = soften(unary_union([sbox(-170, zb, 150, zt), sbox(-170, zb, 180, zt - 30),
+                               Point(150, zt - 30).buffer(30, resolution=32)]), 6)  # rounded +x end
+    P.add("rack_dark", pillow_xz(side, W, 8))
+    # gunmetal band along the sides and around the rounded end, with a bright upper edge
+    band = side.intersection(sbox(-170, -4, 200, 25))
+    P.add("gunmetal", pillow_xz(band.buffer(0.3), W + 0.6, 2.5))
+    P.add("steel", pillow_xz(side.intersection(sbox(-170, 25, 200, 27)).buffer(0.4), W + 0.8, 1.0))
+    # -x end cap, slightly proud of the body, with the plug block on top
+    P.add("black", rbox((12, 110, 64), 3, (-176, 0, 0)))
+    P.add("black", rbox((16, 84, 10), 2.5, (-174, 0, 32)))
+    P.add("dark_grey", rbox((2, 78, 7), 0.8, (-182.4, 0, 32)))
+    # contacts in the end face, key lock on the -y side of the cap, charging port cap on +y
+    P.add("plastic_black", rbox((1.2, 40, 14), 0.5, (-182.2, 0, -12)))
+    for y in (-12, -4, 4, 12):
+        P.add("gold", box((0.6, 2.0, 9), (-182.7, y, -12)))
+    P.add("chrome", cyl(7.0, 1.2, "y", (-176, -55.3, 8), sec=48))
+    P.add("black", box((1.4, 1.2, 7), (-176, -55.9, 8)))
+    P.add("rubber", cyl(8.5, 1.4, "y", (-176, 55.3, -6), sec=48))
+    # +y side: pill-shaped inset with the on/off button and 5 charge LEDs
+    ys = W / 2 + 0.3
+    P.add("black", ext_xz(rrect(52, 15, 7.3), 1.0, ys))
+    P.groups["black"][-1] = tf(P.groups["black"][-1], (-132, 0, 10))
+    P.add("dark_grey", cyl(3.2, 1.2, "y", (-150, ys + 0.3, 10), sec=32))
+    for i in range(5):
+        P.add("white", cyl(1.3, 0.8, "y", (-138 + 6 * i, ys + 0.3, 10), sec=20))
+    # underneath: two rail feet
+    for x in (-105, 95):
+        P.add("black", rbox((100, 84, 6.5), 1.5, (x, 0, zb - 2.75)))
+    # markings (no branding): capacity on +y, rating label on the underside between the feet
+    P.tex("brand", text_strip(1200, 160, [(0.5, "36 V  ·  418 Wh")], COLORS["gunmetal"], (225, 227, 230)),
+          quad((110, ys + 0.02, 6), (-1, 0, 0), (0, 0, 1), 54, 7.2), (0, 1, 0))
+    P.tex("label", battery_label("Li-ion BATTERY PACK  ·  E-BIKE REAR CARRIER",
+                                 ("36V ⎓ 11.6Ah  418Wh", "MODEL: RC-418   CELLS: 10S4P 18650",
+                                  "CHARGE ONLY WITH THE ORIGINAL CHARGER  ·  0°C – 40°C")),
+          quad((-5, 0, zb - 0.05), (1, 0, 0), (0, -1, 0), 84, 15), (0, 0, -1))
     return P
 
 
@@ -1338,8 +1445,12 @@ OBJECTS = [
      [((0, 0, 1), (158, 50, 28))]),
     ("laptop", 'Closed 14" laptop, 323 x 224 x 18 mm', 1.6, laptop,
      [((0, 0, 0), (323, 224, 18))]),
-    ("ebike_battery", "Down-tube e-bike battery pack 36 V 500 Wh, 360 x 82 x 70 mm", 2.8, ebike_battery,
-     [((0, 0, 0), (360, 82, 70))]),
+    ("ebike_battery_tube", "Slim down-tube e-bike battery pack 36 V 482 Wh, 360 x 82 x 70 mm", 2.8,
+     ebike_battery_tube, [((0, 0, 0), (360, 82, 70))]),
+    ("ebike_battery_frame", "Frame-mounted e-bike battery pack with handle, 36 V 500 Wh, 325 x 92 x 90 mm", 2.6,
+     ebike_battery_frame, [((0, 0, 0), (325, 92, 90))]),
+    ("ebike_battery_rack", "Rear-rack e-bike battery pack 36 V 418 Wh, 364 x 112 x 74 mm", 2.6,
+     ebike_battery_rack, [((-2, 0, 0), (364, 112, 74))]),
     ("hand_mixer", "Kitchen hand mixer without beaters, 350 W, 190 x 84 x 131 mm", 0.95, hand_mixer,
      [((0, 0, -11.5), (190, 84, 67)), ((-14, 0, 72), (130, 36, 28)), ((-81, 0, 40), (28, 36, 40)),
       ((42, 0, 40), (26, 36, 40))]),
