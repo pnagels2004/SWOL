@@ -16,6 +16,10 @@ changed, rescaled or extended without a CAD tool.
 > coding assistant (Claude, by Anthropic), directed and reviewed by the author.
 > Dimensions and masses are realistic estimates, not measurements of specific
 > products.
+>
+> **Not affiliated.** SWOL is an independent project. It is not affiliated
+> with, endorsed by, or sponsored by MIT, the Drake project, or Toyota
+> Research Institute (TRI).
 
 ## Objects
 
