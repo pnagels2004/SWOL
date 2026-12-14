@@ -144,4 +144,4 @@ script falls back to Pillow's default font. Set `FONT_PATH` in
 
 ## License
 
-TBD.
+BSD 3-Clause, see [LICENSE](LICENSE).
